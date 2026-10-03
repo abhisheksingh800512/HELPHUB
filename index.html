@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E2A47">
+<title>HelpHub – Roadside help, fast</title>
+<style>
+:root{
+  --road:#0E2A47;        /* deep road blue */
+  --road-2:#16385C;
+  --signal:#FF5B1F;      /* hi-vis orange */
+  --signal-dark:#E04A10;
+  --signal-soft:#FFE9DF;
+  --reflect:#FFD23F;     /* reflective yellow */
+  --paper:#F4F6F9;
+  --card:#FFFFFF;
+  --ink:#0F1B2A;
+  --muted:#5F6E80;
+  --line:#E2E7EE;
+  --ok:#17A06B;
+  --ok-soft:#DDF5EA;
+  --warn-soft:#FFF3CC;
+  --radius:20px;
+  --shadow:0 1px 2px rgba(14,42,71,.06),0 8px 24px rgba(14,42,71,.08);
+  --font:"Avenir Next","Segoe UI",Roboto,"Helvetica Neue",system-ui,-apple-system,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--font);color:var(--ink);background:#C9D3DF;
+  display:flex;justify-content:center;align-items:center;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--reflect);outline-offset:2px;border-radius:10px}
+
+/* ===== App shell ===== */
+.app{
+  position:relative;width:100%;max-width:430px;height:100%;
+  background:var(--paper);overflow:hidden;overflow:clip;display:flex;flex-direction:column;
+}
+@media (min-width:520px){
+  body{background:linear-gradient(135deg,#B9C7D8,#DDE5EE)}
+  .app{height:min(900px,96vh);border-radius:36px;box-shadow:0 30px 80px rgba(14,42,71,.35),0 0 0 8px #0E2A47}
+}
+.screen{
+  position:absolute;inset:0;display:none;flex-direction:column;
+  overflow-y:auto;overflow-x:hidden;padding-bottom:96px;
+  -webkit-overflow-scrolling:touch;
+}
+.screen.active{display:flex;animation:enter .28s ease}
+.screen.no-nav{padding-bottom:24px}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ===== Header ===== */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 18px) 20px 12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.02em}
+.logo-mark{
+  width:38px;height:38px;border-radius:12px;background:var(--road);display:grid;place-items:center;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.25);
+}
+.logo b{color:var(--signal)}
+.icon-btn{
+  width:42px;height:42px;border-radius:14px;background:var(--card);display:grid;place-items:center;
+  box-shadow:var(--shadow);position:relative;
+}
+.icon-btn .dot{position:absolute;top:10px;right:11px;width:9px;height:9px;border-radius:50%;background:var(--signal);border:2px solid #fff}
+svg{display:block}
+.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== Home ===== */
+.hero{
+  margin:6px 20px 0;padding:22px 20px 20px;border-radius:26px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(160deg,var(--road-2),var(--road));
+}
+.hero::after{ /* road lane markings */
+  content:"";position:absolute;right:-30px;bottom:-10px;width:170px;height:170px;
+  background:repeating-linear-gradient(135deg,transparent 0 18px,rgba(255,210,63,.9) 18px 26px);
+  opacity:.14;border-radius:50%;
+}
+.hero h1{font-size:28px;line-height:1.1;letter-spacing:-.03em;font-weight:800;max-width:11em;position:relative;z-index:1}
+.hero p{margin-top:8px;color:#BFD0E4;font-size:14px;position:relative;z-index:1}
+.loc-chip{
+  margin-top:16px;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;
+  background:rgba(255,255,255,.12);font-size:13px;position:relative;z-index:1
+}
+.loc-chip .live{width:8px;height:8px;border-radius:50%;background:#3EE0A0;box-shadow:0 0 0 0 rgba(62,224,160,.7);animation:ping 2s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 8px rgba(62,224,160,0)}100%{box-shadow:0 0 0 0 rgba(62,224,160,0)}}
+
+.sos{
+  margin:14px 20px 0;width:calc(100% - 40px);display:flex;align-items:center;gap:14px;text-align:left;
+  padding:16px 18px;border-radius:22px;background:var(--signal);color:#fff;
+  box-shadow:0 10px 24px rgba(255,91,31,.38);transition:transform .15s,background .15s;
+}
+.sos:hover{background:var(--signal-dark)}
+.sos:active{transform:scale(.98)}
+.sos .sos-ico{width:46px;height:46px;border-radius:15px;background:rgba(255,255,255,.2);display:grid;place-items:center;flex:none}
+.sos strong{display:block;font-size:17px;letter-spacing:-.01em}
+.sos small{font-size:13px;opacity:.9}
+.sos .chev{margin-left:auto}
+
+.section-title{display:flex;justify-content:space-between;align-items:baseline;padding:26px 20px 12px}
+.section-title h2{font-size:19px;letter-spacing:-.02em}
+.link{color:var(--signal-dark);font-weight:700;font-size:14px;padding:6px}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 20px}
+.cat{
+  background:var(--card);border-radius:var(--radius);padding:16px 14px;text-align:left;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;min-height:116px;
+  transition:transform .15s,box-shadow .15s;border:2px solid transparent;
+}
+.cat:active{transform:scale(.97)}
+.cat .ci{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--signal-soft);color:var(--signal-dark)}
+.cat:nth-child(3n+2) .ci{background:#E1ECF8;color:var(--road-2)}
+.cat:nth-child(3n) .ci{background:var(--warn-soft);color:#9A6B00}
+.cat strong{font-size:15px;letter-spacing:-.01em}
+.cat small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+
+/* ===== Requests list ===== */
+.list{display:flex;flex-direction:column;gap:12px;padding:0 20px}
+.req{display:flex;gap:14px;align-items:center;background:var(--card);padding:14px;border-radius:var(--radius);box-shadow:var(--shadow)}
+.req .ci{width:44px;height:44px;border-radius:14px;background:#E1ECF8;color:var(--road-2);display:grid;place-items:center;flex:none}
+.req .meta{flex:1;min-width:0}
+.req .meta strong{display:block;font-size:15px}
+.req .meta span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.req[data-id]{cursor:pointer;transition:transform .15s}
+.req[data-id]:active{transform:scale(.98)}
+.badge{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.badge.done{background:var(--ok-soft);color:#0B7A4D}
+.badge.cancel{background:#ECEFF3;color:var(--muted)}
+.badge.urgent{background:var(--signal-soft);color:var(--signal-dark)}
+.badge.soon{background:var(--warn-soft);color:#8A6200}
+.badge.wait{background:#E1ECF8;color:var(--road-2)}
+.job{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px}
+.job-top{display:flex;gap:12px;align-items:center}
+.job-top .ci{width:44px;height:44px;border-radius:14px;background:var(--signal-soft);color:var(--signal-dark);display:grid;place-items:center;flex:none}
+.job-top .meta{flex:1;min-width:0}
+.job-top .meta strong{display:block;font-size:16px}
+.job-top .meta span{display:block;font-size:12.5px;color:var(--muted)}
+.job-desc{font-size:14.5px;line-height:1.45;color:var(--ink)}
+.job-info{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;background:var(--paper);border-radius:14px}
+.job-info small{display:block;font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.job-info b{display:block;font-size:14px;font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+.job-info .wide{grid-column:1/-1}
+.job .btn{padding:14px}
+.hform{margin:12px 20px 0;padding:16px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);gap:14px}
+.hform .field label{margin-bottom:6px}
+select.input{appearance:none;-webkit-appearance:none}
+.tracker{display:grid;grid-template-columns:repeat(5,1fr);width:calc(100% - 40px);margin:14px 20px 0;padding:16px 4px 12px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+.tracker .st{position:relative;text-align:center;font-size:10.5px;font-weight:700;color:var(--muted);padding:0 2px;line-height:1.2}
+.tracker .st i{display:grid;place-items:center;width:28px;height:28px;margin:0 auto 8px;border-radius:50%;background:#E6EBF1;color:var(--muted);font-style:normal;font-size:12px;position:relative;z-index:1;transition:all .3s}
+.tracker .st::before{content:"";position:absolute;top:13px;right:50%;width:100%;height:3px;background:#E6EBF1;transition:background .3s}
+.tracker .st:first-child::before{display:none}
+.tracker .st.done i{background:var(--ok);color:#fff}
+.tracker .st.done::before,.tracker .st.active::before{background:var(--ok)}
+.tracker .st.active i{background:var(--signal);color:#fff;box-shadow:0 0 0 5px var(--signal-soft)}
+.tracker .st.done,.tracker .st.active{color:var(--ink)}
+.badge.active{background:var(--warn-soft);color:#8A6200}
+.empty{margin:0 20px;padding:28px 20px;border:2px dashed var(--line);border-radius:var(--radius);text-align:center;color:var(--muted);font-size:14px}
+.empty strong{display:block;color:var(--ink);margin-bottom:4px;font-size:16px}
+
+/* ===== Sub-screen header ===== */
+.subhead{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 16px) 20px 8px}
+.subhead h2{font-size:22px;letter-spacing:-.025em}
+.back{width:42px;height:42px;border-radius:14px;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center}
+
+/* ===== Form ===== */
+form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
+.field label,.field .lbl{display:block;font-weight:700;font-size:14px;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  padding:10px 14px;border-radius:999px;background:var(--card);border:2px solid var(--line);
+  font-weight:600;font-size:14px;display:inline-flex;gap:8px;align-items:center;transition:all .15s;
+}
+.chip svg{width:18px;height:18px}
+.chip[aria-pressed="true"]{background:var(--road);border-color:var(--road);color:#fff}
+.input,.textarea{
+  width:100%;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px;font-size:15px;transition:border-color .15s;
+}
+.input:focus,.textarea:focus{outline:none;border-color:var(--road-2)}
+.textarea{resize:none;min-height:96px}
+.input.err,.chips.err{border-color:#E5484D}
+.chips.err{padding:6px;border:2px solid #E5484D;border-radius:18px}
+.errmsg{color:#C7343A;font-size:13px;margin-top:6px;display:none}
+.errmsg.show{display:block}
+.geobox{display:none;margin-top:10px;padding:12px 14px;border-radius:14px;font-size:13.5px;line-height:1.45}
+.geobox.show{display:block}
+.geobox.info{background:#E6EBF1;color:var(--muted)}
+.geobox.ok{background:var(--ok-soft);color:#0B7A4D}
+.geobox.err{background:#FDECEC;color:#A12A2F}
+.geobox .coords{display:block;margin-top:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--ink);user-select:text}
+.geobox button{margin-top:6px;font-weight:700;text-decoration:underline;color:inherit;font-size:13px}
+.maplink{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.locbtn{flex:none;width:52px;border-radius:16px;background:var(--road);color:#fff;display:grid;place-items:center}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:#E6EBF1;border-radius:16px;padding:4px;gap:4px}
+.seg button{padding:11px 4px;border-radius:12px;font-weight:700;font-size:14px;color:var(--muted);transition:all .15s}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(14,42,71,.14)}
+.seg button[data-u="Urgent"][aria-pressed="true"]{background:var(--signal);color:#fff}
+.upload{
+  display:flex;align-items:center;gap:14px;padding:16px;border:2px dashed #B7C3D1;border-radius:18px;background:var(--card);cursor:pointer;
+}
+.upload .ui{width:46px;height:46px;border-radius:14px;background:var(--signal-soft);color:var(--signal-dark);display:grid;place-items:center;flex:none}
+.upload small{display:block;color:var(--muted);font-size:12.5px}
+.upload input{position:absolute;opacity:0;width:1px;height:1px}
+.preview{display:none;position:relative;border-radius:18px;overflow:hidden}
+.preview.show{display:block}
+.preview img{width:100%;max-height:200px;object-fit:cover;display:block}
+.preview button{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;background:rgba(15,27,42,.75);color:#fff;display:grid;place-items:center}
+.btn{
+  width:100%;padding:17px;border-radius:18px;font-weight:800;font-size:16px;letter-spacing:-.01em;
+  display:flex;justify-content:center;align-items:center;gap:10px;transition:transform .15s,background .15s;
+}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--signal);color:#fff;box-shadow:0 10px 24px rgba(255,91,31,.35)}
+.btn.primary:hover{background:var(--signal-dark)}
+.btn.dark{background:var(--road);color:#fff}
+.btn.ghost{background:var(--card);box-shadow:var(--shadow)}
+.btn.text{color:var(--muted);padding:12px}
+#btnResolved{margin-bottom:8px}
+.btn:disabled,.chip:disabled{opacity:.6;pointer-events:none}
+.sticky-cta{padding:0 20px}
+
+/* ===== Finding help ===== */
+.center{align-items:center;text-align:center}
+.radar{position:relative;width:260px;height:260px;margin:44px auto 20px}
+.radar .ring{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(14,42,71,.18)}
+.radar .ring:nth-child(2){inset:42px}
+.radar .ring:nth-child(3){inset:84px}
+.radar .sweep{
+  position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(255,91,31,0) 0deg,rgba(255,91,31,.38) 70deg,rgba(255,91,31,0) 71deg);
+  animation:spin 2.2s linear infinite;
+}
+.radar .pulse{position:absolute;inset:0;border-radius:50%;background:var(--signal);opacity:.2;animation:grow 2.4s ease-out infinite}
+.radar .pulse.p2{animation-delay:1.2s}
+.radar .you{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--road);display:grid;place-items:center;color:#fff;box-shadow:0 0 0 6px #fff}
+.radar .blip{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 4px rgba(255,91,31,.25);opacity:0;animation:blip 4.4s infinite}
+.radar .blip:nth-of-type(1){left:48px;top:70px;animation-delay:.4s}
+.radar .blip:nth-of-type(2){right:50px;top:110px;animation-delay:1.8s}
+.radar .blip:nth-of-type(3){left:96px;bottom:34px;animation-delay:3s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes grow{0%{transform:scale(.2);opacity:.35}100%{transform:scale(1);opacity:0}}
+@keyframes blip{0%,20%{opacity:0;transform:scale(.4)}35%,70%{opacity:1;transform:scale(1)}100%{opacity:0}}
+.center h2{font-size:24px;letter-spacing:-.03em}
+.center .sub{color:var(--muted);margin-top:8px;font-size:15px;min-height:22px;padding:0 24px}
+.summary{margin:26px 20px 0;padding:14px 16px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);text-align:left;display:flex;gap:12px;align-items:center}
+.summary .ci{width:42px;height:42px;border-radius:13px;background:var(--signal-soft);color:var(--signal-dark);display:grid;place-items:center;flex:none}
+.summary strong{display:block;font-size:15px}
+.summary span{font-size:13px;color:var(--muted)}
+.spacer{flex:1}
+
+/* ===== Helper found ===== */
+.map{
+  margin:6px 20px 0;height:210px;border-radius:26px;position:relative;overflow:hidden;
+  background:
+    linear-gradient(90deg,transparent 48%,#fff 48% 52%,transparent 52%) 0 0/120px 100%,
+    linear-gradient(0deg,transparent 46%,#fff 46% 54%,transparent 54%) 0 0/100% 90px,
+    #DCE6DF;
+  box-shadow:var(--shadow);
+}
+.map::before{content:"";position:absolute;width:120%;height:14px;background:#B9CBE0;top:30px;left:-10%;transform:rotate(-8deg);opacity:.9}
+.map .route{position:absolute;left:46px;right:60px;top:118px;height:6px;border-radius:6px;background:rgba(14,42,71,.2)}
+.map .route i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--signal);width:0;transition:width 1.2s linear}
+.map .pin{position:absolute;right:42px;top:96px;width:44px;height:44px;border-radius:50%;background:var(--road);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 6px rgba(255,255,255,.8)}
+.map .van{position:absolute;top:100px;left:34px;width:40px;height:40px;border-radius:50%;background:var(--signal);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(255,91,31,.5);transition:left 1.2s linear}
+.eta{margin:16px 20px 0;display:flex;align-items:center;justify-content:space-between;padding:16px 18px;background:var(--road);color:#fff;border-radius:22px}
+.eta .big{font-size:30px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.eta small{display:block;color:#BFD0E4;font-size:13px;margin-top:4px}
+.eta .state{white-space:nowrap;flex:none;margin-left:10px;padding:7px 12px;border-radius:999px;background:rgba(255,210,63,.18);color:var(--reflect);font-weight:700;font-size:13px}
+.eta .state.arrived{background:rgba(62,224,160,.2);color:#6FF0BB}
+.helper{margin:12px 20px 0;padding:16px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);display:flex;gap:14px;align-items:center}
+.avatar{width:54px;height:54px;border-radius:50%;background:var(--signal-soft);color:var(--signal-dark);display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
+.helper strong{font-size:16px;display:block}
+.helper span{font-size:13px;color:var(--muted);display:block;margin-top:2px}
+.stars{color:#E6A700;font-weight:700}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 20px 0}
+.actions .btn{padding:14px;font-size:15px}
+
+/* ===== Profile ===== */
+.profile-card{margin:8px 20px 0;padding:20px;border-radius:26px;background:linear-gradient(160deg,var(--road-2),var(--road));color:#fff;display:flex;gap:14px;align-items:center}
+.profile-card .avatar{background:var(--reflect);color:var(--road);width:60px;height:60px;font-size:22px}
+.profile-card small{color:#BFD0E4;font-size:13px}
+.menu{margin:18px 20px 0;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.menu .row{display:flex;align-items:center;gap:14px;padding:16px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.menu .row:last-child{border-bottom:0}
+.menu .row .ri{color:var(--road-2)}
+.menu .row span.grow{flex:1;font-weight:600;font-size:15px}
+.menu .row small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+.switch{width:46px;height:28px;border-radius:999px;background:#CBD5E1;position:relative;transition:background .2s;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .2s}
+.switch[aria-checked="true"]{background:var(--ok)}
+.switch[aria-checked="true"]::after{transform:translateX(18px)}
+
+/* ===== Bottom nav ===== */
+.nav{
+  position:absolute;left:0;right:0;bottom:0;z-index:5;
+  padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 12px);
+  background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 74px 1fr 1fr;align-items:end;
+  transition:transform .25s;
+}
+.nav.hidden{transform:translateY(110%);visibility:hidden;transition:transform .25s,visibility 0s .25s}
+.nav button,.nav a{text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:#8593A5;padding:6px 0}
+.nav button[aria-current="page"]{color:var(--road)}
+.nav button[aria-current="page"] svg{stroke:var(--signal-dark)}
+.nav .fab{transform:translateY(-22px)}
+.nav .fab span.disc{
+  width:62px;height:62px;border-radius:50%;background:var(--signal);color:#fff;display:grid;place-items:center;
+  box-shadow:0 10px 22px rgba(255,91,31,.45),0 0 0 6px #fff;
+}
+.nav .fab{color:var(--signal-dark)}
+
+/* ===== Toast ===== */
+.toast{
+  position:absolute;left:20px;right:20px;top:calc(env(safe-area-inset-top,0px) + 16px);z-index:20;
+  background:var(--ink);color:#fff;padding:14px 16px;border-radius:16px;font-size:14px;font-weight:600;
+  box-shadow:0 12px 30px rgba(0,0,0,.3);transform:translateY(-140%);transition:transform .3s;
+}
+.toast.show{transform:none}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+@media (max-width:360px){.hero h1{font-size:24px}.grid{gap:10px}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- ============ HOME ============ -->
+  <section class="screen active" id="screen-home" aria-label="Home">
+    <header class="topbar">
+      <div class="logo">
+        <div class="logo-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8v3c0 5 3.6 8.6 9 10 5.4-1.4 9-5 9-10V8l-9-5Z"/><path d="M12 8v6M9 11h6" stroke="#FFD23F"/></svg>
+        </div>
+        <span>Help<b>Hub</b></span>
+      </div>
+      <button class="icon-btn" id="btnBell" aria-label="Notifications">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+        <span class="dot"></span>
+      </button>
+    </header>
+
+    <div class="hero">
+      <h1>Need help? We're here.</h1>
+      <p>Local roadside assistance, a few taps away.</p>
+      <div class="loc-chip"><span class="live"></span><span id="homeLoc">Ghaziabad, Uttar Pradesh</span></div>
+    </div>
+
+    <button class="sos" id="btnSOS">
+      <span class="sos-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></svg></span>
+      <span><strong>Request help now</strong><small>Fastest way to reach a nearby helper</small></span>
+      <svg class="ico chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
+
+    <div class="section-title"><h2>What do you need help with?</h2></div>
+    <div class="grid" id="catGrid"></div>
+
+    <div class="section-title"><h2>Recent requests</h2><button class="link" data-go="requests">See all</button></div>
+    <div class="list" id="recentList"></div>
+  </section>
+
+  <!-- ============ REQUEST HELP ============ -->
+  <section class="screen no-nav" id="screen-request" aria-label="Request help">
+    <div class="subhead">
+      <button class="back" data-go="home" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <h2>Request help</h2>
+    </div>
+    <form id="reqForm" novalidate>
+      <div class="field">
+        <span class="lbl" id="lblCat">Problem category</span>
+        <div class="chips" id="catChips" role="group" aria-labelledby="lblCat"></div>
+        <div class="errmsg" id="errCat">Choose what went wrong.</div>
+      </div>
+      <div class="field">
+        <label for="desc">Description</label>
+        <textarea class="textarea" id="desc" maxlength="300" placeholder="e.g. Bike stopped suddenly and won't restart"></textarea>
+      </div>
+      <div class="field">
+        <label for="loc">Location</label>
+        <input class="input" id="loc" placeholder="Street, landmark or area" autocomplete="street-address">
+        <button type="button" class="btn ghost" id="btnLocate" style="margin-top:10px;padding:13px;font-size:15px">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
+          Use My Current Location
+        </button>
+        <div class="geobox" id="geoBox" role="status" aria-live="polite"></div>
+        <div class="errmsg" id="errLoc">Add where you are so the helper can find you.</div>
+      </div>
+      <div class="field">
+        <label for="name">Your name</label>
+        <input class="input" id="name" placeholder="Full name" autocomplete="name" maxlength="60">
+        <div class="errmsg" id="errName">Enter your name.</div>
+      </div>
+      <div class="field">
+        <label for="phone">Phone number</label>
+        <input class="input" id="phone" type="tel" inputmode="tel" placeholder="10-digit mobile number" autocomplete="tel" maxlength="20">
+        <div class="errmsg" id="errPhone">Enter a valid phone number so the helper can call you.</div>
+      </div>
+      <div class="field">
+        <span class="lbl" id="lblUrg">Urgency</span>
+        <div class="seg" id="urgSeg" role="group" aria-labelledby="lblUrg">
+          <button type="button" data-u="Can wait" aria-pressed="false">Can wait</button>
+          <button type="button" data-u="Soon" aria-pressed="true">Soon</button>
+          <button type="button" data-u="Urgent" aria-pressed="false">Urgent</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl">Photo (optional)</span>
+        <label class="upload" id="uploadBox">
+          <span class="ui"><svg class="ico" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+          <span><strong>Add a photo</strong><small>Helps the helper bring the right tools</small></span>
+          <input type="file" id="photo" accept="image/*">
+        </label>
+        <div class="preview" id="preview"><img id="previewImg" alt="Photo of the problem"><button type="button" id="rmPhoto" aria-label="Remove photo"><svg class="ico" width="18" height="18" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      </div>
+      <button class="btn primary" type="submit">Request help</button>
+      <div class="errmsg" id="errSubmit" role="alert" style="text-align:center;margin-top:-10px"></div>
+    </form>
+  </section>
+
+  <!-- ============ FINDING HELP ============ -->
+  <section class="screen no-nav center" id="screen-finding" aria-label="Finding help">
+    <div class="radar" aria-hidden="true">
+      <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+      <div class="pulse"></div><div class="pulse p2"></div>
+      <div class="sweep"></div>
+      <span class="blip"></span><span class="blip"></span><span class="blip"></span>
+      <div class="you"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
+    </div>
+    <h2>Finding help nearby</h2>
+    <p class="sub" id="findStatus">Contacting helpers around you…</p>
+    <div class="summary" id="findSummary"></div>
+    <div class="tracker" id="trackerFind" aria-label="Request progress"></div>
+    <div class="spacer"></div>
+    <div class="sticky-cta"><button class="btn text" id="btnCancelFind">Cancel request</button></div>
+  </section>
+
+  <!-- ============ HELPER FOUND ============ -->
+  <section class="screen no-nav" id="screen-track" aria-label="Helper on the way">
+    <div class="subhead"><h2 id="trackTitle">Helper found</h2></div>
+    <div class="map" aria-hidden="true">
+      <div class="route"><i id="routeFill"></i></div>
+      <div class="pin"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
+      <div class="van" id="van"><svg class="ico" viewBox="0 0 24 24"><path d="M3 16V7h11v9M14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></div>
+    </div>
+    <div class="eta">
+      <div><div class="big" id="etaBig">Helper Found</div><small id="etaSmall">Live from HelpHub server</small></div>
+      <span class="state" id="etaState">Step 2 of 5</span>
+    </div>
+    <div class="tracker" id="trackerTrack" aria-label="Request progress"></div>
+    <div class="helper">
+      <div class="avatar" id="hAvatar">HH</div>
+      <div><strong id="hName">HelpHub helper</strong><span id="hVeh">Assigned to your request</span><span>Status updates come from the server</span></div>
+    </div>
+    <div class="actions">
+      <a class="btn dark" id="btnCall" href="tel:112" style="text-decoration:none"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg><span id="callTxt">Call 112</span></a>
+      <button class="btn ghost" id="btnMsg"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/></svg>Message</button>
+    </div>
+    <div class="menu" id="trackInfo"></div>
+    <div class="spacer"></div>
+    <div class="sticky-cta" style="margin-top:18px">
+      <button class="btn primary" id="btnResolved" style="display:none">Problem solved</button>
+      <button class="btn ghost" id="btnTrackDetails" style="margin-bottom:6px">View request details</button>
+      <button class="btn text" id="btnCancelTrack">Cancel request</button>
+    </div>
+  </section>
+
+  <!-- ============ MY REQUESTS ============ -->
+  <section class="screen" id="screen-requests" aria-label="My requests">
+    <div class="subhead"><h2>My requests</h2></div>
+    <div class="list" id="allList" style="margin-top:10px"></div>
+  </section>
+
+  <!-- ============ REQUEST DETAILS ============ -->
+  <section class="screen no-nav" id="screen-detail" aria-label="Request details">
+    <div class="subhead">
+      <button class="back" data-go="requests" aria-label="Back to requests"><svg class="ico" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <h2 id="detailTitle">Request</h2>
+    </div>
+    <div id="detailBody"></div>
+  </section>
+
+  <!-- ============ HELPER DASHBOARD ============ -->
+  <section class="screen" id="screen-helper" aria-label="Helper dashboard">
+    <div class="subhead">
+      <button class="back" data-go="profile" aria-label="Back to profile"><svg class="ico" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <h2>Helper Dashboard</h2>
+    </div>
+    <div class="profile-card">
+      <div class="avatar" id="hpAvatar">HH</div>
+      <div style="flex:1;min-width:0">
+        <strong id="hpName" style="font-size:18px"></strong><br>
+        <small id="hpVeh"></small><br>
+        <small id="hpPhone"></small>
+      </div>
+      <button class="icon-btn" id="btnEditHelper" data-go="helperprofile" aria-label="Edit helper profile" style="color:var(--ink)"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.500 6.500 4 4"/></svg></button>
+    </div>
+    <div id="helperNotice"></div>
+    <div id="mineWrap" style="display:none">
+      <div class="section-title"><h2>My active jobs <span id="mineCount" style="color:var(--muted);font-weight:600"></span></h2></div>
+      <div class="list" id="mineList"></div>
+    </div>
+    <div class="section-title"><h2>Open requests <span id="openCount" style="color:var(--muted);font-weight:600"></span></h2><button class="link" id="btnRefreshOpen">Refresh</button></div>
+    <div class="list" id="openList"></div>
+  </section>
+
+  <!-- ============ HELPER PROFILE ============ -->
+  <section class="screen" id="screen-helperprofile" aria-label="Helper profile">
+    <div class="subhead">
+      <button class="back" data-go="helper" aria-label="Back to dashboard"><svg class="ico" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <h2>Helper profile</h2>
+    </div>
+    <p style="padding:4px 22px 0;color:var(--muted);font-size:14px">Saved on this device only. No login needed for now.</p>
+    <form class="hform" id="helperForm" novalidate>
+      <div class="field"><label for="hfName">Helper name</label><input class="input" id="hfName" maxlength="60" autocomplete="name"></div>
+      <div class="field"><label for="hfPhone">Phone</label><input class="input" id="hfPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel"></div>
+      <div class="field"><label for="hfType">Vehicle type</label>
+        <select class="input" id="hfType"><option>Bike mechanic</option><option>Mobile repair van</option><option>Tow truck</option><option>Fuel delivery bike</option><option>Other</option></select></div>
+      <div class="field"><label for="hfNumber">Vehicle number</label><input class="input" id="hfNumber" maxlength="20" placeholder="e.g. UP14 AB 2041"></div>
+      <button class="btn dark" type="submit">Save profile</button>
+    </form>
+  </section>
+
+  <!-- ============ PROFILE ============ -->
+  <section class="screen" id="screen-profile" aria-label="Profile">
+    <div class="subhead"><h2>Profile</h2></div>
+    <div class="profile-card">
+      <div class="avatar">AK</div>
+      <div><strong style="font-size:18px">Aman Kumar</strong><br><small>Ghaziabad, Uttar Pradesh</small></div>
+    </div>
+    <div class="menu">
+      <button class="row" data-go="helper"><svg class="ico ri" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.500 3.300 7.800 8 9 4.700-1.200 8-4.500 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg><span class="grow">Helper Dashboard<small>See open requests and accept jobs</small></span><svg class="ico" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="row" data-go="helperprofile"><svg class="ico ri" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg><span class="grow">Helper profile<small>Name, phone and vehicle</small></span><svg class="ico" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <div class="row"><svg class="ico ri" viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9 8.500 6H6"/></svg><span class="grow">My vehicle<small>Bike · UP14 XX 0000</small></span></div>
+      <div class="row"><svg class="ico ri" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg><span class="grow">Emergency contact<small>Not added yet</small></span></div>
+      <button class="row" id="swLoc" role="switch" aria-checked="true"><svg class="ico ri" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span class="grow">Share live location<small>Only while a request is active</small></span><span class="switch" aria-hidden="true"></span></button>
+      <button class="row" id="swNote" role="switch" aria-checked="true"><svg class="ico ri" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="grow">Notifications<small>Helper updates and arrival alerts</small></span><span class="switch" aria-hidden="true"></span></button>
+      <button class="row" id="btnClear"><svg class="ico ri" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="grow">Clear request history</span></button>
+    </div>
+  </section>
+
+  <!-- ============ BOTTOM NAV ============ -->
+  <nav class="nav" id="nav" aria-label="Main">
+    <button data-go="home" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9H3v-9Z"/><path d="M9 20v-6h6v6"/></svg>Home</button>
+    <button data-go="requests"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-2 2-2-2-2 2-2-2-3 2V6a2 2 0 0 1 2-2Z" transform="translate(-1 0)"/><path d="M8 9h7M8 13h5"/></svg>Requests</button>
+    <button class="fab" data-go="request" aria-label="Request help"><span class="disc"><svg class="ico" style="width:28px;height:28px" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></svg></span></button>
+    <button data-go="profile"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg>Profile</button>
+    <a href="tel:112" aria-label="Call emergency number 112"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>SOS 112</a>
+  </nav>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Data ---------- */
+  var ICONS = {
+    bike:'<svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9 8.500 6H6M13 6h3"/></svg>',
+    tyre:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>',
+    battery:'<svg class="ico" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="11" rx="2"/><path d="M22 11v3M8 10v5M6 12.500h4M14 12.500h3"/></svg>',
+    tow:'<svg class="ico" viewBox="0 0 24 24"><path d="M2 16V7h10v9M12 10h5l3 3v3h-8"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
+    fuel:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 9h2.500a2 2 0 0 1 2 2v5a1.500 1.500 0 0 0 3 0V8l-3-3"/><path d="M7 8h4"/></svg>',
+    other:'<svg class="ico" viewBox="0 0 24 24"><path d="M14.500 6.500a4 4 0 0 0-5 5L3 18l3 3 6.500-6.500a4 4 0 0 0 5-5l-2.500 2.500-2.500-.5-.5-2.500 2.500-2.500Z"/></svg>'
+  };
+  var CATS = [
+    {id:"bike",    name:"Bike Breakdown", hint:"Won't start or stalled", icon:"bike"},
+    {id:"tyre",    name:"Flat Tyre",      hint:"Puncture or burst",      icon:"tyre"},
+    {id:"battery", name:"Dead Battery",   hint:"Jump-start or swap",     icon:"battery"},
+    {id:"tow",     name:"Towing",         hint:"Move vehicle to a garage",icon:"tow"},
+    {id:"fuel",    name:"Fuel Emergency", hint:"Ran out of fuel",        icon:"fuel"},
+    {id:"other",   name:"Other",          hint:"Something else",         icon:"other"}
+  ];
+  var STATUS_FLOW = ["Searching for help","Helper Found","On The Way","Help Started","Completed"];
+  var OFFLINE_MSG = "Unable to connect to HelpHub server.";
+  var POLL_MS = 5000;                       // ask the server for the latest status every 5 seconds
+  var STORE_ID = "helphub.currentRequestId";
+  var STORE_CONTACT = "helphub.contact";
+  // How the tracking screen looks for each status that comes from the server.
+  var TRACK = {
+    "Helper Found": {pct:.12, title:"Helper found"},
+    "On The Way":   {pct:.55, title:"Helper on the way"},
+    "Help Started": {pct:1,   title:"Help in progress"},
+    "Completed":    {pct:1,   title:"Request completed"}
+  };
+
+  /* ---------- Backend connection ---------- */
+  // Opened by double-click (file://)? Talk to Flask directly.
+  // Served by Flask (http://127.0.0.1:5000)? A relative path is enough.
+  var API = (location.protocol === "file:") ? "http://127.0.0.1:5000" : "";
+
+  /* ---------- State (the real data always comes from the server) ---------- */
+  var requests = [];            // GET /api/requests
+  var listState = "loading";    // loading | ok | error
+  var listErr = "";
+  var form = {cat:null, urgency:"Soon", photo:null, lat:null, lng:null};
+  var current = null;           // the request being tracked right now
+  var lastStatus = null;
+  var pollTimer = null;
+  var offlineShown = false;
+  var currentScreen = "home";
+  var detailId = null, detailStatus = null;
+
+  /* ---------- Small helpers ---------- */
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ var d=document.createElement("div"); d.textContent=(s==null?"":s); return d.innerHTML; }
+  function cat(id){ return CATS.filter(function(c){return c.id===id;})[0] || CATS[5]; }
+  function catByName(n){ return CATS.filter(function(c){return c.name===n;})[0] || CATS[5]; }
+  function ago(ts){
+    var m = Math.round((Date.now()-ts)/60000);
+    if(m<1) return "Just now";
+    if(m<60) return m+" min ago";
+    var h = Math.round(m/60); if(h<24) return h+" hr ago";
+    var d = Math.round(h/24); return d===1 ? "Yesterday" : d+" days ago";
+  }
+  var toastT;
+  function toast(msg){
+    var t=$("toast"); t.textContent=msg; t.classList.add("show");
+    clearTimeout(toastT); toastT=setTimeout(function(){t.classList.remove("show");},3500);
+  }
+  // localStorage only remembers WHICH request is current. The data itself lives in SQLite.
+  function storeId(id){ try{ if(id===null){ localStorage.removeItem(STORE_ID); } else { localStorage.setItem(STORE_ID, String(id)); } }catch(e){} }
+  function storedId(){ try{ return localStorage.getItem(STORE_ID); }catch(e){ return null; } }
+  function saveContact(n,p){ try{ localStorage.setItem(STORE_CONTACT, JSON.stringify({n:n,p:p})); }catch(e){} }
+  function fillContact(){
+    try{
+      var c = JSON.parse(localStorage.getItem(STORE_CONTACT)||"null");
+      if(c){ $("name").value = c.n||""; $("phone").value = c.p||""; }
+    }catch(e){}
+  }
+
+  /* ---------- Talking to Flask ---------- */
+  // Sends a request with fetch() and returns the JSON reply.
+  // Each request you create comes with a secret token. We keep it in this browser only,
+  // and send it back so the server knows these GPS coordinates are yours to see.
+  var TOKENS_KEY = "helphub.tokens";
+  function getTokens(){ try{ return JSON.parse(localStorage.getItem(TOKENS_KEY)||"{}") || {}; }catch(e){ return {}; } }
+  function saveToken(id, token){
+    if(!token){ return; }
+    var t = getTokens(); t[id] = token;
+    try{ localStorage.setItem(TOKENS_KEY, JSON.stringify(t)); }catch(e){}
+  }
+  function tokenFor(path){
+    var m = /^\/api\/requests\/(\d+)/.exec(path);
+    return m ? getTokens()[m[1]] : null;
+  }
+  function api(path, method, body, extraHeaders){
+    var options = {method: method || "GET"};
+    var headers = {};
+    if(body){ headers["Content-Type"] = "application/json"; options.body = JSON.stringify(body); }
+    var tk = tokenFor(path); if(tk){ headers["X-Access-Token"] = tk; }
+    if(extraHeaders){ for(var k in extraHeaders){ headers[k] = extraHeaders[k]; } }
+    if(Object.keys(headers).length){ options.headers = headers; }
+    return fetch(API + path, options).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(data){
+        if(!res.ok){ throw new Error(data.error || "HelpHub server returned an error ("+res.status+"). Please try again."); }
+        return data;
+      });
+    });
+  }
+  // OpenStreetMap link (no API key needed)
+  function mapLink(lat, lng){
+    lat = Number(lat); lng = Number(lng);
+    return "https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lng+"#map=17/"+lat+"/"+lng;
+  }
+  function hasGps(r){ return r && r.latitude !== null && r.latitude !== undefined && r.longitude !== null && r.longitude !== undefined; }
+  // fetch() throws a TypeError when the server can't be reached at all.
+  function errText(err){ return (err instanceof TypeError) ? OFFLINE_MSG : err.message; }
+
+  // GET /api/requests
+  function loadRequests(){
+    if(!requests.length){ listState = "loading"; render(); }
+    return api("/api/requests").then(function(list){
+      requests = list; listState = "ok"; render();
+    }).catch(function(err){
+      listState = "error"; listErr = errText(err); render();
+      if(requests.length){ toast(listErr); }
+    });
+  }
+  // PUT /api/requests/<id>/status  -> the screen only changes after the server confirms.
+  function putStatus(id, status, extraHeaders){
+    return api("/api/requests/"+id+"/status", "PUT", {status:status}, extraHeaders).then(function(r){
+      syncList(r);
+      if(current && String(current.id)===String(r.id)){ applyStatus(r); }
+      if(currentScreen==="detail" && String(detailId)===String(r.id)){ renderDetail(r, "Server confirmed: "+r.status); }
+      render();
+      return r;
+    });
+  }
+  function syncList(r){ requests = requests.map(function(x){ return x.id===r.id ? r : x; }); }
+
+  /* ---------- Navigation ---------- */
+  var NAV_SCREENS = {home:1, requests:1, profile:1, helper:1, helperprofile:1};
+  function go(name){
+    currentScreen = name;
+    var screens = document.querySelectorAll(".screen");
+    for(var i=0;i<screens.length;i++){ screens[i].classList.remove("active"); }
+    var target = $("screen-"+name); target.classList.add("active"); target.scrollTop = 0;
+    $("nav").classList.toggle("hidden", !NAV_SCREENS[name]);
+    var btns = document.querySelectorAll(".nav button[data-go]");
+    for(var j=0;j<btns.length;j++){
+      var b = btns[j];
+      if(b.classList.contains("fab")) continue;
+      var navKey = (name==="helper" || name==="helperprofile") ? "profile" : name;
+      if(b.getAttribute("data-go")===navKey) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
+    }
+    if(name==="home" || name==="requests"){ render(); loadRequests(); }   // GET /api/requests
+    if(name==="helper"){ renderHelperCard(); loadOpen(); loadMine(); startHelperPolling(); } else { stopHelperPolling(); }
+    if(name==="helperprofile"){ fillHelperForm(); }
+  }
+  document.addEventListener("click", function(e){
+    var el = e.target.closest("[data-go]");
+    if(el){ e.preventDefault(); go(el.getAttribute("data-go")); }
+    if(e.target.closest("[data-retry]")){ loadRequests(); }
+  });
+
+  /* ---------- Lists (Home + Requests) ---------- */
+  function statusLabel(r){
+    return r.status==="Completed" ? ["done","Completed"] : r.status==="Cancelled" ? ["cancel","Cancelled"] : ["active", r.status];
+  }
+  function reqRow(r){
+    var c = catByName(r.problem);
+    var label = statusLabel(r);
+    return '<div class="req" role="button" tabindex="0" data-id="'+r.id+'" aria-label="Open request #'+r.id+'"><div class="ci">'+ICONS[c.icon]+'</div><div class="meta"><strong>'+esc(c.name)+
+      '</strong><span>#'+r.id+' · '+esc(r.location)+' · '+ago(new Date(r.created_at).getTime())+'</span></div><span class="badge '+label[0]+'">'+esc(label[1])+'</span></div>';
+  }
+  function listHtml(emptyHtml, max){
+    if(!requests.length){
+      if(listState==="loading"){ return '<div class="empty">Loading...</div>'; }
+      if(listState==="error"){
+        return '<div class="empty"><strong>Couldn\'t load requests</strong>'+esc(listErr)+
+          '<br><button class="btn dark" style="margin-top:14px" data-retry>Try again</button></div>';
+      }
+      return emptyHtml;
+    }
+    return (max ? requests.slice(0,max) : requests).map(reqRow).join("");
+  }
+  function render(){
+    var grid = $("catGrid");
+    if(!grid.children.length){
+      grid.innerHTML = CATS.map(function(c){
+        return '<button class="cat" data-cat="'+c.id+'"><span class="ci">'+ICONS[c.icon]+'</span><span><strong>'+c.name+'</strong><small>'+c.hint+'</small></span></button>';
+      }).join("");
+      $("catChips").innerHTML = CATS.map(function(c){
+        return '<button type="button" class="chip" data-cat="'+c.id+'" aria-pressed="false">'+ICONS[c.icon]+c.name+'</button>';
+      }).join("");
+    }
+    $("recentList").innerHTML = listHtml('<div class="empty"><strong>No requests yet</strong>When you ask for help, it will show up here.</div>', 3);
+    $("allList").innerHTML = listHtml('<div class="empty"><strong>No requests yet</strong>Tap the orange button below if you need help on the road.</div>');
+  }
+
+  /* ---------- Progress tracker (5 steps) ---------- */
+  var STEP_LABELS = ["Searching","Helper Found","On The Way","Help Started","Completed"];
+  function renderTracker(el, status){
+    var idx = STATUS_FLOW.indexOf(status);
+    el.innerHTML = STEP_LABELS.map(function(label, i){
+      var cls = (status==="Completed" || i<idx) ? "done" : (i===idx ? "active" : "");
+      return '<div class="st '+cls+'"><i>'+(cls==="done" ? "\u2713" : (i+1))+'</i>'+label+'</div>';
+    }).join("");
+  }
+
+  /* ---------- Request details: GET /api/requests/<id> ---------- */
+  function openDetail(id){
+    detailId = id; detailStatus = null;
+    go("detail");
+    $("detailTitle").textContent = "Request #"+id;
+    $("detailBody").innerHTML = '<div class="empty">Loading...</div>';
+    api("/api/requests/"+id).then(function(r){ renderDetail(r); }).catch(function(err){
+      $("detailBody").innerHTML = '<div class="empty"><strong>Couldn\'t load this request</strong>'+esc(errText(err))+
+        '<br><button class="btn dark" style="margin-top:14px" data-detail-retry="'+esc(id)+'">Try again</button></div>';
+    });
+  }
+  function renderDetail(r, msg){
+    detailId = r.id; detailStatus = r.status;
+    var c = catByName(r.problem), label = statusLabel(r);
+    var active = r.status!=="Completed" && r.status!=="Cancelled";
+    function row(l,v){ return '<div class="row"><span class="grow"><small>'+l+'</small>'+esc(v)+'</span></div>'; }
+    $("detailTitle").textContent = "Request #"+r.id;
+    $("detailBody").innerHTML =
+      '<div class="summary" style="margin-top:8px"><div class="ci">'+ICONS[c.icon]+'</div><div style="flex:1"><strong>'+esc(c.name)+
+      '</strong><span>Request ID: '+r.id+'</span></div><span class="badge '+label[0]+'">'+esc(label[1])+'</span></div>'+
+      '<div class="menu">'+
+        row("Request ID", "#"+r.id)+
+        row("Problem", r.problem)+
+        row("Description", r.description || "No description added")+
+        row("Location", r.location)+
+        (hasGps(r) ? '<div class="row"><span class="grow"><small>GPS location</small>'+Number(r.latitude).toFixed(5)+', '+Number(r.longitude).toFixed(5)+
+          ' · <a href="'+mapLink(r.latitude, r.longitude)+'" target="_blank" rel="noopener noreferrer" style="color:var(--signal-dark);font-weight:700">View on map</a></span></div>' : "")+
+        row("Urgency", r.urgency)+
+        row("Status", r.status)+
+        (r.helper_name ? row("Helper", r.helper_name)+row("Helper phone", r.helper_phone || "-")+row("Helper vehicle", r.helper_vehicle || "-") : "")+
+        row("Created", new Date(r.created_at).toLocaleString())+
+      '</div>'+
+      '<div class="section-title" style="padding-top:22px"><h2>Update status</h2></div>'+
+      '<div class="chips" style="padding:0 20px">'+STATUS_FLOW.map(function(s){
+        return '<button type="button" class="chip" data-status="'+s+'" aria-pressed="'+(s===r.status)+'"'+((active && STATUS_FLOW.indexOf(s) >= STATUS_FLOW.indexOf(r.status)) ? '' : ' disabled')+'>'+s+'</button>';
+      }).join("")+'</div>'+
+      '<p id="detailMsg" style="padding:10px 22px 0;font-size:13px;color:var(--muted);min-height:22px">'+esc(msg||"Normally the helper updates this. Tap a status to send it to the server.")+'</p>'+
+      (active ? '<div class="sticky-cta" style="margin-top:12px;display:grid;gap:8px"><button class="btn primary" data-action="track">Track live</button>'+
+        '<button class="btn text" data-action="cancel">Cancel request</button></div>' : '');
+  }
+  function setDetailMsg(text, isError){
+    var m = $("detailMsg"); if(!m) return;
+    m.textContent = text; m.style.color = isError ? "#C7343A" : "";
+  }
+  function setDetailBusy(on){
+    var btns = $("detailBody").querySelectorAll("button");
+    for(var i=0;i<btns.length;i++){ btns[i].disabled = on; }
+  }
+  function detailChange(status){
+    setDetailBusy(true); setDetailMsg("Updating status...");
+    putStatus(detailId, status).catch(function(err){
+      setDetailBusy(false); setDetailMsg(errText(err), true); toast(errText(err));
+    });
+  }
+  $("detailBody").addEventListener("click", function(e){
+    var s = e.target.closest("[data-status]");
+    if(s){ detailChange(s.getAttribute("data-status")); return; }
+    if(e.target.closest("[data-action=cancel]")){ detailChange("Cancelled"); return; }
+    if(e.target.closest("[data-action=track]")){
+      setDetailBusy(true); setDetailMsg("Loading...");
+      api("/api/requests/"+detailId).then(function(r){ resumeTracking(r); })
+        .catch(function(err){ setDetailBusy(false); setDetailMsg(errText(err), true); toast(errText(err)); });
+      return;
+    }
+    var rt = e.target.closest("[data-detail-retry]");
+    if(rt){ openDetail(rt.getAttribute("data-detail-retry")); }
+  });
+  document.addEventListener("click", function(e){
+    var el = e.target.closest(".req[data-id]");
+    if(el){ openDetail(el.getAttribute("data-id")); }
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key==="Enter" || e.key===" "){
+      var el = e.target.closest && e.target.closest(".req[data-id]");
+      if(el){ e.preventDefault(); openDetail(el.getAttribute("data-id")); }
+    }
+  });
+
+  /* ---------- Request form ---------- */
+  function setCat(id){
+    form.cat = id;
+    var chips = document.querySelectorAll("#catChips .chip");
+    for(var i=0;i<chips.length;i++){ chips[i].setAttribute("aria-pressed", chips[i].getAttribute("data-cat")===id ? "true":"false"); }
+    $("catChips").classList.remove("err"); $("errCat").classList.remove("show");
+  }
+  function openRequest(preCat){
+    go("request");
+    $("errSubmit").classList.remove("show");
+    if(preCat) setCat(preCat);
+  }
+  $("catGrid").addEventListener("click", function(e){
+    var b = e.target.closest(".cat"); if(b) openRequest(b.getAttribute("data-cat"));
+  });
+  $("catChips").addEventListener("click", function(e){
+    var b = e.target.closest(".chip"); if(b) setCat(b.getAttribute("data-cat"));
+  });
+  $("btnSOS").addEventListener("click", function(){ openRequest(null); });
+  document.querySelector(".nav .fab").addEventListener("click", function(){ openRequest(null); });
+
+  $("urgSeg").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if(!b) return;
+    form.urgency = b.getAttribute("data-u");
+    var all = this.querySelectorAll("button");
+    for(var i=0;i<all.length;i++){ all[i].setAttribute("aria-pressed", all[i]===b ? "true":"false"); }
+  });
+
+  // ----- "Use My Current Location" (browser Geolocation API) -----
+  var GPS_TEXT = "My current location (GPS)";
+  function geoMsg(kind, html){
+    var box = $("geoBox");
+    box.className = "geobox show "+kind;
+    box.innerHTML = html;
+  }
+  function geoHide(){ $("geoBox").className = "geobox"; $("geoBox").innerHTML = ""; }
+  function showGeoOk(){
+    geoMsg("ok", '<strong>Location detected</strong><span class="coords">Latitude: '+form.lat.toFixed(5)+'<br>Longitude: '+form.lng.toFixed(5)+
+      '</span><button type="button" data-geo-clear>Remove location</button>');
+  }
+  function geoErrorText(err){
+    var hint = (location.protocol==="file:") ? " (Tip: open HelpHub at http://127.0.0.1:5000 for the most reliable results.)" : "";
+    if(err.code === 1){ return "Location permission was denied. No problem - type where you are in the box above and send your request as usual." + hint; }
+    if(err.code === 2){ return "Your location is unavailable right now. Check that GPS or Wi-Fi is on, or type where you are above."; }
+    if(err.code === 3){ return "Finding your location took too long. Try again, or type where you are above."; }
+    return "We couldn't get your location. Please type where you are above.";
+  }
+  $("btnLocate").addEventListener("click", function(){
+    var btn = this;
+    if(!navigator.geolocation){
+      geoMsg("err", "This browser doesn't support location sharing. Please type where you are above."); return;
+    }
+    btn.disabled = true; geoMsg("info", "Detecting your location...");
+    navigator.geolocation.getCurrentPosition(function(pos){
+      form.lat = pos.coords.latitude; form.lng = pos.coords.longitude;
+      if(!$("loc").value.trim()){ $("loc").value = GPS_TEXT; }          // the typed address stays editable
+      $("loc").classList.remove("err"); $("errLoc").classList.remove("show");
+      showGeoOk(); btn.disabled = false;
+    }, function(err){
+      form.lat = null; form.lng = null;
+      geoMsg("err", geoErrorText(err)); btn.disabled = false;
+    }, {enableHighAccuracy:true, timeout:12000, maximumAge:60000});
+  });
+  $("geoBox").addEventListener("click", function(e){
+    if(e.target.closest("[data-geo-clear]")){
+      form.lat = null; form.lng = null; geoHide();
+      if($("loc").value.trim()===GPS_TEXT){ $("loc").value = ""; }
+    }
+  });
+
+  $("photo").addEventListener("change", function(){
+    var f = this.files && this.files[0];
+    if(!f) return;
+    if(f.size > 8*1024*1024){ toast("That photo is too large. Choose one under 8 MB."); this.value=""; return; }
+    var rd = new FileReader();
+    rd.onload = function(){ $("previewImg").src = rd.result; $("preview").classList.add("show"); $("uploadBox").style.display="none"; form.photo = true; };
+    rd.readAsDataURL(f);
+  });
+  $("rmPhoto").addEventListener("click", function(){
+    $("photo").value=""; $("previewImg").removeAttribute("src"); $("preview").classList.remove("show");
+    $("uploadBox").style.display="flex"; form.photo=null;
+  });
+  $("loc").addEventListener("input", function(){ this.classList.remove("err"); $("errLoc").classList.remove("show"); });
+  $("name").addEventListener("input", function(){ this.classList.remove("err"); $("errName").classList.remove("show"); });
+  $("phone").addEventListener("input", function(){ this.classList.remove("err"); $("errPhone").classList.remove("show"); });
+
+  // CREATE REQUEST: POST /api/requests
+  $("reqForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var ok = true;
+    if(!form.cat){ $("catChips").classList.add("err"); $("errCat").classList.add("show"); ok=false; }
+    var loc = $("loc").value.trim();
+    if(!loc && form.lat !== null){ loc = GPS_TEXT; $("loc").value = loc; }   // GPS is enough on its own
+    if(!loc){ $("loc").classList.add("err"); $("errLoc").classList.add("show"); ok=false; }
+    var name = $("name").value.trim();
+    if(!name){ $("name").classList.add("err"); $("errName").classList.add("show"); ok=false; }
+    var phone = $("phone").value.trim();
+    if(phone.replace(/\D/g,"").length < 10){ $("phone").classList.add("err"); $("errPhone").classList.add("show"); ok=false; }
+    if(!ok){ toast("Fill in the highlighted fields."); return; }
+
+    var submitBtn = this.querySelector("button[type=submit]");
+    submitBtn.disabled = true; submitBtn.textContent = "Creating request...";
+    $("errSubmit").classList.remove("show");
+    var payload = {
+      name:name, phone:phone, problem:cat(form.cat).name,
+      description:$("desc").value.trim(), location:loc, urgency:form.urgency
+    };
+    if(form.lat !== null && form.lng !== null){ payload.latitude = form.lat; payload.longitude = form.lng; }
+    api("/api/requests", "POST", payload).then(function(created){
+      saveToken(created.id, created.access_token);   // secret that lets only YOU see your GPS position
+      delete created.access_token;
+      saveContact(name, phone);
+      current = created; lastStatus = created.status;
+      storeId(created.id);                       // remember the ID so a refresh can reopen it
+      requests.unshift(created);
+      toast("Request #"+created.id+" created");
+      showFinding(created);
+      startPolling();
+    }).catch(function(err){
+      $("errSubmit").textContent = errText(err); $("errSubmit").classList.add("show");
+      toast(errText(err));
+    }).then(function(){
+      submitBtn.disabled = false; submitBtn.textContent = "Request help";
+    });
+  });
+
+  function resetForm(){
+    $("reqForm").reset(); form.cat=null; form.urgency="Soon"; form.photo=null; form.lat=null; form.lng=null; geoHide();
+    setCat(null);
+    fillContact();
+    $("rmPhoto").click();
+    $("errSubmit").classList.remove("show");
+    var segs = $("urgSeg").querySelectorAll("button");
+    for(var i=0;i<segs.length;i++){ segs[i].setAttribute("aria-pressed", segs[i].getAttribute("data-u")==="Soon" ? "true":"false"); }
+  }
+
+  /* ---------- Status polling: the app asks the server "what's the status now?" ---------- */
+  function stopPolling(){ if(pollTimer){ clearInterval(pollTimer); pollTimer=null; } }
+  function startPolling(){ stopPolling(); pollTimer = setInterval(pollOnce, POLL_MS); }
+  function pollOnce(){
+    if(!current) return;
+    var id = current.id;
+    api("/api/requests/"+id).then(function(r){            // GET /api/requests/<id>
+      if(!current || current.id!==id) return;
+      if(offlineShown){ offlineShown=false; toast("Reconnected to HelpHub server"); }
+      $("findStatus").style.color = "";
+      syncList(r);
+      applyStatus(r);
+      if(currentScreen==="detail" && String(detailId)===String(r.id) && detailStatus!==r.status){ renderDetail(r); }
+    }).catch(function(err){
+      if(!current || current.id!==id) return;
+      if(err instanceof TypeError){ showOffline(); }
+    });
+  }
+  function showOffline(){
+    if(currentScreen==="finding"){ var s=$("findStatus"); s.textContent = OFFLINE_MSG; s.style.color = "#C7343A"; }
+    if(currentScreen==="track"){ $("etaSmall").textContent = OFFLINE_MSG; }
+    if(!offlineShown){ offlineShown = true; toast(OFFLINE_MSG); }
+  }
+
+  // Decide what to show for the status that the server sent back.
+  function applyStatus(r){
+    if(current && String(current.id)===String(r.id) && !hasGps(r) && hasGps(current)){ r.latitude = current.latitude; r.longitude = current.longitude; }
+    current = r;
+    var live = (currentScreen==="finding" || currentScreen==="track");
+    if(lastStatus && lastStatus!==r.status && r.status!=="Cancelled"){ toast("Status updated: "+r.status); }
+    lastStatus = r.status;
+
+    if(r.status==="Cancelled"){
+      stopPolling(); storeId(null); current = null;
+      if(live){ resetForm(); go("home"); toast("Request #"+r.id+" was cancelled"); }
+      return;
+    }
+    if(r.status==="Completed"){ stopPolling(); storeId(null); }
+    if(!live) return;                         // don't pull the user away from another screen
+
+    if(r.status==="Searching for help"){
+      if(currentScreen!=="finding"){ showFinding(r); }
+      $("findStatus").textContent = "Request #"+r.id+" is live. Waiting for a helper to accept.";
+    } else {
+      if(currentScreen!=="track"){ go("track"); }
+      renderTrack(r);
+    }
+  }
+
+  /* ---------- Finding help ---------- */
+  function showFinding(r){
+    var c = catByName(r.problem);
+    $("findSummary").innerHTML = '<div class="ci">'+ICONS[c.icon]+'</div><div><strong>'+esc(c.name)+' · '+esc(r.urgency)+
+      '</strong><span>Request #'+r.id+' · '+esc(r.location)+(hasGps(r) ? ' · GPS attached' : '')+'</span></div>';
+    $("findStatus").textContent = "Finding help...";
+    $("findStatus").style.color = "";
+    renderTracker($("trackerFind"), "Searching for help");
+    var cb = $("btnCancelFind"); cb.disabled = false; cb.textContent = "Cancel request";
+    go("finding");
+  }
+  $("btnCancelFind").addEventListener("click", function(){ cancelCurrent(this); });
+
+  function cancelCurrent(btn){
+    if(!current) return;
+    btn.disabled = true; btn.textContent = "Cancelling...";
+    putStatus(current.id, "Cancelled").catch(function(err){
+      btn.disabled = false; btn.textContent = "Cancel request";
+      toast(errText(err));
+    });
+  }
+
+  /* ---------- Tracking (everything shown here comes from the server's status) ---------- */
+  function renderTrack(r){
+    var t = TRACK[r.status] || TRACK["Helper Found"];
+    var step = STATUS_FLOW.indexOf(r.status) + 1;
+    var done = r.status==="Completed";
+    $("trackTitle").textContent = t.title;
+    renderTracker($("trackerTrack"), r.status);
+    renderTrackInfo(r);
+    $("etaBig").textContent = r.status;
+    $("etaSmall").textContent = "Request #"+r.id+" · live from HelpHub server";
+    $("etaState").textContent = done ? "Done" : "Step "+step+" of 5";
+    $("etaState").classList.toggle("arrived", done || r.status==="Help Started");
+    $("routeFill").style.width = (t.pct*100)+"%";
+    $("van").style.left = (34 + t.pct*(document.querySelector(".map").clientWidth-34-100))+"px";
+    // Real helper details (saved by the backend when a helper accepts)
+    $("hName").textContent = r.helper_name || "HelpHub helper";
+    $("hVeh").textContent = r.helper_vehicle || "Waiting for a helper to be assigned";
+    $("hAvatar").textContent = r.helper_name ? initials(r.helper_name) : "HH";
+    $("btnCall").href = r.helper_phone ? "tel:"+r.helper_phone : "tel:112";
+    $("callTxt").textContent = r.helper_phone ? "Call helper" : "Call 112";
+    var rb = $("btnResolved");
+    rb.style.display = (r.status==="Help Started" || done) ? "flex" : "none";
+    rb.textContent = done ? "Back to home" : "Problem solved";
+    var cb = $("btnCancelTrack");
+    cb.style.display = (r.status==="Help Started" || done) ? "none" : "block";
+    cb.textContent = "Cancel request"; cb.disabled = false;
+  }
+  function helperStatusText(r){
+    var n = r.helper_name || "Your helper";
+    if(r.status==="Searching for help"){ return "Waiting for a helper to accept"; }
+    if(r.status==="Helper Found"){ return n+" accepted your request"; }
+    if(r.status==="On The Way"){ return n+" is on the way"; }
+    if(r.status==="Help Started"){ return n+" has started helping"; }
+    if(r.status==="Completed"){ return n+" completed the job"; }
+    return "-";
+  }
+  function renderTrackInfo(r){
+    function row(label, html){ return '<div class="row"><span class="grow"><small>'+label+'</small>'+html+'</span></div>'; }
+    var loc = esc(r.location);
+    if(hasGps(r)){
+      loc += '<br><span style="font-weight:500;font-size:13px;color:var(--muted)">Lat '+Number(r.latitude).toFixed(5)+', Lng '+Number(r.longitude).toFixed(5)+
+        ' · <a href="'+mapLink(r.latitude, r.longitude)+'" target="_blank" rel="noopener noreferrer" style="color:var(--signal-dark);font-weight:700">View on map</a></span>';
+    } else if(r.has_location){
+      loc += '<br><span style="font-weight:500;font-size:13px;color:var(--muted)">GPS position was shared but is only visible on the device that made the request.</span>';
+    }
+    $("trackInfo").innerHTML = row("Your location", loc)+row("Request status", esc(r.status))+row("Helper status", esc(helperStatusText(r)));
+  }
+  function resumeTracking(r){
+    current = r; lastStatus = r.status; storeId(r.id);
+    if(r.status==="Searching for help"){ showFinding(r); } else { go("track"); renderTrack(r); }
+    startPolling();
+  }
+  $("btnCancelTrack").addEventListener("click", function(){ cancelCurrent(this); });
+  $("btnTrackDetails").addEventListener("click", function(){ if(current){ openDetail(current.id); } });
+  $("btnResolved").addEventListener("click", function(){
+    if(!current) return;
+    if(current.status==="Completed"){
+      current = null; resetForm(); go("home"); toast("Glad you're back on the road"); return;
+    }
+    var btn = this; btn.disabled = true; btn.textContent = "Updating...";
+    putStatus(current.id, "Completed").then(function(){
+      btn.disabled = false;
+    }).catch(function(err){
+      btn.disabled = false; if(current){ renderTrack(current); }
+      toast(errText(err));
+    });
+  });
+  $("btnMsg").addEventListener("click", function(){ toast("Messaging opens once the helper is connected"); });
+  $("btnBell").addEventListener("click", function(){ toast("You're all caught up"); });
+
+  /* ---------- Profile ---------- */
+  ["swLoc","swNote"].forEach(function(id){
+    $(id).addEventListener("click", function(){
+      this.setAttribute("aria-checked", this.getAttribute("aria-checked")==="true" ? "false":"true");
+    });
+  });
+  $("btnClear").addEventListener("click", function(){
+    if(confirm("Clear all request history?")){
+      api("/api/requests", "DELETE").then(function(){
+        stopPolling(); storeId(null); current = null; requests = []; listState = "ok"; render(); toast("History cleared");
+        try{ localStorage.removeItem(TOKENS_KEY); }catch(e){}
+      }).catch(function(err){ toast(errText(err)); });
+    }
+  });
+
+  /* ---------- Helper Dashboard ---------- */
+  var HELPER_KEY = "helphub.helperProfile";
+  var DEFAULT_HELPER = {name:"Rajesh Kumar", phone:"9876500001", vehicleType:"Mobile repair van", vehicleNumber:"UP14 AB 2041"};
+  var openRequests = [], openState = "loading", openErr = "", openJson = "";
+  var myJobs = [], mineJson = "";
+  var helperTimer = null, accepting = false;
+  // What the helper can do next for each status: [next status, button text]
+  var NEXT_STEP = {
+    "Helper Found": ["On The Way", "I'm on the way"],
+    "On The Way":   ["Help Started", "Start helping"],
+    "Help Started": ["Completed", "Mark as completed"]
+  };
+
+  function initials(n){ return String(n).trim().split(/\s+/).slice(0,2).map(function(w){return w[0].toUpperCase();}).join("") || "HH"; }
+  function phoneOk(p){ return String(p||"").replace(/\D/g,"").length >= 10; }
+  // Demo helper profile (no login yet) - kept only in this browser's localStorage.
+  function getHelper(){
+    try{ var h = JSON.parse(localStorage.getItem(HELPER_KEY)||"null"); if(h && h.name){ return h; } }catch(e){}
+    return {name:DEFAULT_HELPER.name, phone:DEFAULT_HELPER.phone, vehicleType:DEFAULT_HELPER.vehicleType, vehicleNumber:DEFAULT_HELPER.vehicleNumber};
+  }
+  function vehicleText(h){ return [h.vehicleType, h.vehicleNumber].filter(Boolean).join(" · "); }
+  function renderHelperCard(){
+    var h = getHelper();
+    $("hpAvatar").textContent = initials(h.name);
+    $("hpName").textContent = h.name;
+    $("hpVeh").textContent = vehicleText(h) || "No vehicle added";
+    $("hpPhone").textContent = h.phone ? "Phone: "+h.phone : "No phone added";
+  }
+  function fillHelperForm(){
+    var h = getHelper();
+    $("hfName").value = h.name||""; $("hfPhone").value = h.phone||"";
+    $("hfType").value = h.vehicleType || "Other"; $("hfNumber").value = h.vehicleNumber||"";
+    $("hfName").classList.remove("err"); $("hfPhone").classList.remove("err");
+  }
+  $("helperForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = $("hfName").value.trim(), phone = $("hfPhone").value.trim();
+    $("hfName").classList.toggle("err", !name);
+    $("hfPhone").classList.toggle("err", !phoneOk(phone));
+    if(!name || !phoneOk(phone)){ toast("Enter your name and a valid phone number."); return; }
+    try{ localStorage.setItem(HELPER_KEY, JSON.stringify({name:name, phone:phone, vehicleType:$("hfType").value, vehicleNumber:$("hfNumber").value.trim()})); }catch(err){}
+    mineJson = ""; myJobs = [];
+    go("helper"); toast("Helper profile saved");
+  });
+
+  /* ----- Open requests: GET /api/requests/open ----- */
+  function jobHtml(r){
+    var c = catByName(r.problem);
+    var u = r.urgency==="Urgent" ? "urgent" : r.urgency==="Soon" ? "soon" : "wait";
+    return '<div class="job"><div class="job-top"><div class="ci">'+ICONS[c.icon]+'</div><div class="meta"><strong>'+esc(c.name)+
+      '</strong><span>Request #'+r.id+' · '+ago(new Date(r.created_at).getTime())+'</span></div><span class="badge '+u+'">'+esc(r.urgency)+'</span></div>'+
+      '<p class="job-desc">'+esc(r.description || "No description added")+'</p>'+
+      '<div class="job-info"><div class="wide"><small>Location</small><b>'+esc(r.location)+'</b></div>'+
+      '<div><small>Requested by</small><b>'+esc(r.name)+'</b></div><div><small>Request time</small><b>'+esc(new Date(r.created_at).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}))+'</b></div></div>'+
+      (r.has_location ? '<p class="job-desc" style="font-size:12.5px;color:var(--muted)">GPS location attached. The exact position is shown after you accept.</p>' : '')+
+      '<button class="btn primary" data-accept="'+r.id+'">Accept Request</button></div>';
+  }
+  function renderOpen(){
+    $("openCount").textContent = (openState==="ok") ? "("+openRequests.length+")" : "";
+    var box = $("openList");
+    if(!openRequests.length){
+      if(openState==="loading"){ box.innerHTML = '<div class="empty">Loading...</div>'; }
+      else if(openState==="error"){
+        box.innerHTML = '<div class="empty"><strong>Couldn\'t load open requests</strong>'+esc(openErr)+
+          '<br><button class="btn dark" style="margin-top:14px" data-open-retry>Try again</button></div>';
+      } else {
+        box.innerHTML = '<div class="empty"><strong>No open requests right now</strong>New requests from users appear here automatically.</div>';
+      }
+      return;
+    }
+    box.innerHTML = openRequests.map(jobHtml).join("");
+  }
+  function loadOpen(silent){
+    if(!openRequests.length && !silent){ openState = "loading"; renderOpen(); }
+    return api("/api/requests/open").then(function(list){
+      var j = JSON.stringify(list);
+      openState = "ok";
+      if(j!==openJson && !accepting){ openJson = j; openRequests = list; renderOpen(); }
+    }).catch(function(err){
+      if(silent && openRequests.length){ return; }
+      openState = "error"; openErr = errText(err); renderOpen();
+    });
+  }
+
+  /* ----- My active jobs: GET /api/requests/mine?helper_phone=... ----- */
+  function mineHtml(r){
+    var c = catByName(r.problem), next = NEXT_STEP[r.status];
+    return '<div class="job"><div class="job-top"><div class="ci">'+ICONS[c.icon]+'</div><div class="meta"><strong>'+esc(c.name)+
+      '</strong><span>Request #'+r.id+' · accepted '+(r.accepted_at ? ago(new Date(r.accepted_at).getTime()) : "")+'</span></div><span class="badge active">'+esc(r.status)+'</span></div>'+
+      '<p class="job-desc">'+esc(r.description || "No description added")+'</p>'+
+      '<div class="job-info"><div class="wide"><small>Location</small><b>'+esc(r.location)+'</b></div>'+
+      '<div><small>User</small><b>'+esc(r.name)+'</b></div><div><small>Phone</small><b><a href="tel:'+esc(r.phone)+'" style="color:var(--signal-dark)">'+esc(r.phone)+'</a></b></div></div>'+
+      (hasGps(r)
+        ? '<a class="btn ghost maplink" href="'+mapLink(r.latitude, r.longitude)+'" target="_blank" rel="noopener noreferrer"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>View Location</a>'
+        : '<p class="job-desc" style="font-size:12.5px;color:var(--muted)">No GPS shared. Use the address above.</p>')+
+      (next ? '<button class="btn primary" data-advance="'+r.id+'" data-next="'+next[0]+'">'+next[1]+'</button>' : '')+
+      '<button class="btn text" data-cancel-job="'+r.id+'">Cancel this job</button></div>';
+  }
+  function renderMine(){
+    $("mineWrap").style.display = myJobs.length ? "block" : "none";
+    $("mineCount").textContent = "("+myJobs.length+")";
+    $("mineList").innerHTML = myJobs.map(mineHtml).join("");
+  }
+  function loadMine(){
+    var h = getHelper();
+    if(!phoneOk(h.phone)){ return Promise.resolve(); }
+    return api("/api/requests/mine?helper_phone="+encodeURIComponent(h.phone)).then(function(list){
+      var j = JSON.stringify(list);
+      if(j!==mineJson && !accepting){ mineJson = j; myJobs = list; renderMine(); }
+    }).catch(function(){ /* the open-requests list already shows connection errors */ });
+  }
+
+  function stopHelperPolling(){ if(helperTimer){ clearInterval(helperTimer); helperTimer=null; } }
+  function startHelperPolling(){
+    stopHelperPolling();
+    helperTimer = setInterval(function(){ if(currentScreen==="helper"){ loadOpen(true); loadMine(); } }, 5000);
+  }
+  $("btnRefreshOpen").addEventListener("click", function(){ openJson = ""; mineJson = ""; loadOpen(); loadMine(); });
+
+  /* ----- Accept: PUT /api/requests/<id>/accept ----- */
+  function acceptRequest(id, btn){
+    var h = getHelper();
+    if(!h.name || !phoneOk(h.phone)){
+      toast("Add your name and phone first."); go("helperprofile"); return;
+    }
+    accepting = true; btn.disabled = true; btn.textContent = "Accepting...";
+    api("/api/requests/"+id+"/accept", "PUT", {helper_name:h.name, helper_phone:h.phone, helper_vehicle:vehicleText(h)}, {"X-Helper-Phone":h.phone})
+    .then(function(r){
+      openRequests = openRequests.filter(function(x){ return x.id!==r.id; });   // remove from the open list
+      openJson = JSON.stringify(openRequests);
+      myJobs.unshift(r); mineJson = JSON.stringify(myJobs);
+      syncList(r);
+      renderOpen(); renderMine();
+      $("helperNotice").innerHTML = '<div class="summary" style="margin-top:14px"><div class="ci" style="background:var(--ok-soft);color:#0B7A4D"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></div>'+
+        '<div><strong>Request Accepted</strong><span>Request #'+r.id+' is now "'+esc(r.status)+'". Update its progress below.</span></div></div>';
+      toast("Request Accepted");
+    }).catch(function(err){
+      toast(errText(err)); renderOpen();
+      openJson = ""; loadOpen(true);                   // refresh: someone else may have taken it
+    }).then(function(){ accepting = false; });
+  }
+
+  /* ----- Update progress: PUT /api/requests/<id>/status ----- */
+  function updateJob(id, status, btn){
+    var old = btn.textContent;
+    accepting = true; btn.disabled = true; btn.textContent = "Updating...";
+    putStatus(id, status, {"X-Helper-Phone":getHelper().phone}).then(function(r){
+      if(r.status==="Completed" || r.status==="Cancelled"){
+        myJobs = myJobs.filter(function(x){ return x.id!==r.id; });
+        $("helperNotice").innerHTML = "";
+        toast(r.status==="Completed" ? "Request #"+r.id+" completed. Great work!" : "Request #"+r.id+" cancelled");
+      } else {
+        myJobs = myJobs.map(function(x){ return x.id===r.id ? r : x; });
+        toast("Request #"+r.id+": "+r.status);
+      }
+      mineJson = JSON.stringify(myJobs);
+      renderMine();
+    }).catch(function(err){
+      btn.disabled = false; btn.textContent = old; toast(errText(err));
+    }).then(function(){ accepting = false; });
+  }
+
+  $("openList").addEventListener("click", function(e){
+    var b = e.target.closest("[data-accept]");
+    if(b){ acceptRequest(b.getAttribute("data-accept"), b); return; }
+    if(e.target.closest("[data-open-retry]")){ loadOpen(); }
+  });
+  $("mineList").addEventListener("click", function(e){
+    var a = e.target.closest("[data-advance]");
+    if(a){ updateJob(a.getAttribute("data-advance"), a.getAttribute("data-next"), a); return; }
+    var c = e.target.closest("[data-cancel-job]");
+    if(c && confirm("Cancel this job? The user will see the request as cancelled.")){ updateJob(c.getAttribute("data-cancel-job"), "Cancelled", c); }
+  });
+
+  /* ---------- Start-up ---------- */
+  function resumeFromStorage(){
+    var id = storedId();
+    if(!id) return;
+    api("/api/requests/"+id).then(function(r){
+      if(r.status==="Completed" || r.status==="Cancelled"){ storeId(null); return; }
+      resumeTracking(r);
+      toast("Reopened request #"+r.id);
+    }).catch(function(err){
+      if(err instanceof TypeError){ toast(errText(err)); } else { storeId(null); }   // 404 = request no longer exists
+    });
+  }
+  fillContact();
+  render();
+  var startHelper = (location.hash === "#helper");     // http://127.0.0.1:5000/#helper opens the Helper Dashboard
+  go(startHelper ? "helper" : "home");
+  if(!startHelper){ resumeFromStorage(); }
+  window.addEventListener("hashchange", function(){ if(location.hash==="#helper"){ go("helper"); } });
+})();
+</script>
+</body>
+</html>
