@@ -1,0 +1,77 @@
+/* HelpHub AI  -  chat widget styles.
+   Uses the colours already defined in index.html (--road, --signal, --card ...),
+   with fallbacks so this file also works on its own. */
+
+.ai-fab{
+  position:absolute;right:14px;bottom:104px;z-index:25;width:56px;height:56px;border-radius:50%;
+  display:none;align-items:center;justify-content:center;flex-direction:column;gap:0;
+  background:var(--road,#0E2A47);color:#fff;font-weight:800;font-size:16px;letter-spacing:.02em;
+  box-shadow:0 10px 24px rgba(14,42,71,.4),0 0 0 4px #fff;border:0;cursor:pointer;
+  transition:transform .15s,box-shadow .15s;
+}
+.ai-fab.show{display:flex;animation:aiPop .3s ease}
+.ai-fab:hover{transform:translateY(-2px)}
+.ai-fab:active{transform:scale(.95)}
+.ai-fab svg{width:20px;height:20px;fill:none;stroke:var(--reflect,#FFD23F);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ai-fab span{font-size:12px;line-height:1;margin-top:1px}
+.ai-fab:focus-visible{outline:3px solid var(--reflect,#FFD23F);outline-offset:3px}
+@keyframes aiPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+
+/* keep the button clear of other buttons on each screen */
+/* on long forms / detail pages the button sits in the empty top-right corner so it never covers a button */
+.app[data-screen="detail"] .ai-fab,
+.app[data-screen="track"] .ai-fab,
+.app[data-screen="finding"] .ai-fab,
+.app[data-screen="request"] .ai-fab{top:14px;bottom:auto;width:46px;height:46px;font-size:14px}
+.ai-fab.hide-while-open{display:none}
+
+.ai-panel{
+  position:absolute;left:10px;right:10px;bottom:10px;z-index:40;height:min(78%,600px);
+  display:none;flex-direction:column;overflow:hidden;
+  background:var(--paper,#F4F6F9);border-radius:24px;
+  box-shadow:0 20px 60px rgba(14,42,71,.45),0 0 0 1px rgba(14,42,71,.08);
+}
+.ai-panel.open{display:flex;animation:aiUp .25s ease}
+@keyframes aiUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+
+.ai-head{display:flex;align-items:center;gap:10px;padding:14px 14px 14px 16px;background:linear-gradient(160deg,var(--road-2,#16385C),var(--road,#0E2A47));color:#fff}
+.ai-head .badge{width:36px;height:36px;border-radius:12px;background:var(--reflect,#FFD23F);color:var(--road,#0E2A47);display:grid;place-items:center;font-weight:800;font-size:14px;flex:none}
+.ai-head .title{flex:1;min-width:0}
+.ai-head strong{display:block;font-size:16px;letter-spacing:-.01em}
+.ai-head small{display:block;font-size:12px;color:#BFD0E4}
+.ai-head button{width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;border:0;cursor:pointer}
+.ai-head button:hover{background:rgba(255,255,255,.22)}
+.ai-head button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.ai-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.ai-msg{max-width:86%;padding:10px 13px;border-radius:18px;font-size:14.5px;line-height:1.45;overflow-wrap:anywhere;animation:aiMsg .2s ease}
+@keyframes aiMsg{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.ai-msg.bot{align-self:flex-start;background:var(--card,#fff);color:var(--ink,#0F1B2A);border-bottom-left-radius:6px;box-shadow:0 1px 2px rgba(14,42,71,.08)}
+.ai-msg.me{align-self:flex-end;background:var(--signal,#FF5B1F);color:#fff;border-bottom-right-radius:6px}
+.ai-msg.err{background:#FDECEC;color:#A12A2F}
+.ai-alert{align-self:stretch;padding:12px 14px;border-radius:16px;background:#FDECEC;color:#8E1F25;font-size:14px;font-weight:600;line-height:1.4;border:1px solid #F5C2C4}
+.ai-alert a{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:12px;background:#C7343A;color:#fff;text-decoration:none;font-weight:800}
+
+.ai-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.ai-chips button{padding:8px 12px;border-radius:999px;background:var(--card,#fff);border:1.5px solid var(--line,#E2E7EE);font-size:13px;font-weight:600;color:var(--ink,#0F1B2A);cursor:pointer}
+.ai-chips button:hover{border-color:var(--signal,#FF5B1F)}
+
+.ai-typing{align-self:flex-start;display:flex;gap:5px;padding:13px 15px;border-radius:18px;border-bottom-left-radius:6px;background:var(--card,#fff);box-shadow:0 1px 2px rgba(14,42,71,.08)}
+.ai-typing i{width:7px;height:7px;border-radius:50%;background:#9AA8BA;animation:aiDot 1.2s infinite ease-in-out}
+.ai-typing i:nth-child(2){animation-delay:.15s}
+.ai-typing i:nth-child(3){animation-delay:.3s}
+@keyframes aiDot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+
+.ai-foot{padding:10px 12px 12px;background:var(--card,#fff);border-top:1px solid var(--line,#E2E7EE)}
+.ai-panel .ai-form{display:flex;flex-direction:row;align-items:stretch;gap:8px;padding:0}   /* beats the page-wide "form" rule */
+.ai-form input{flex:1;min-width:0;padding:12px 14px;border-radius:16px;border:2px solid var(--line,#E2E7EE);background:var(--paper,#F4F6F9);font:inherit;font-size:15px;color:inherit}
+.ai-form input:focus{outline:none;border-color:var(--road-2,#16385C)}
+.ai-form button{width:46px;border-radius:16px;background:var(--signal,#FF5B1F);color:#fff;display:grid;place-items:center;border:0;cursor:pointer;flex:none}
+.ai-form button:disabled{opacity:.5;cursor:default}
+.ai-form button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ai-note{margin-top:8px;font-size:11.5px;color:var(--muted,#5F6E80);text-align:center}
+
+@media (prefers-reduced-motion:reduce){.ai-panel,.ai-msg,.ai-fab{animation:none!important}.ai-typing i{animation:none!important}}
+
+.ai-create{display:block;width:100%;margin:0 0 8px;padding:10px;border-radius:14px;background:var(--ok-soft,#DDF5EA);color:#0B7A4D;font-weight:800;font-size:14px;border:0;cursor:pointer}
+.ai-create:hover{filter:brightness(.97)}

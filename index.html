@@ -4,7 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E2A47">
+<script src="config.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="chatbot.css">
 <title>HelpHub – Roadside help, fast</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230E2A47'/%3E%3Cpath d='M12 5 5.500 8v3c0 3.600 2.600 6.200 6.500 7.200 3.900-1 6.500-3.600 6.500-7.200V8L12 5Z' fill='none' stroke='%23FFD23F' stroke-width='1.600'/%3E%3C/svg%3E">
 <style>
 :root{
   --road:#0E2A47;        /* deep road blue */
@@ -124,12 +128,145 @@ svg{display:block}
 .req .ci{width:44px;height:44px;border-radius:14px;background:#E1ECF8;color:var(--road-2);display:grid;place-items:center;flex:none}
 .req .meta{flex:1;min-width:0}
 .req .meta strong{display:block;font-size:15px}
-.req .meta span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.req .meta span{display:block;font-size:12.5px;color:var(--muted);line-height:1.4}
 .req[data-id]{cursor:pointer;transition:transform .15s}
 .req[data-id]:active{transform:scale(.98)}
 .badge{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;white-space:nowrap}
 .badge.done{background:var(--ok-soft);color:#0B7A4D}
 .badge.cancel{background:#ECEFF3;color:var(--muted)}
+.phonebox{display:flex;align-items:stretch;background:var(--card);border:2px solid var(--line);border-radius:16px;overflow:hidden;transition:border-color .15s}
+.phonebox:focus-within{border-color:var(--road-2)}
+.phonebox .prefix{display:grid;place-items:center;padding:0 14px;background:#EEF1F5;font-weight:700;color:var(--muted)}
+.phonebox .input{border:0;border-radius:0;flex:1;min-width:0}
+.phonebox .input:focus{outline:none}
+.otp-input{font-size:26px;letter-spacing:.45em;text-align:center;font-weight:800;padding-left:.45em}
+.otp-intro{font-size:15px;line-height:1.45;color:var(--ink)}
+.otp-intro b{font-weight:800}
+#authStepForm,#authStepOtp,#authStepCheck{display:flex;flex-direction:column;gap:22px}
+.spin{width:34px;height:34px;margin:0 auto;border-radius:50%;border:4px solid #E6EBF1;border-top-color:var(--signal);animation:spinr 1s linear infinite}
+@keyframes spinr{to{transform:rotate(360deg)}}
+.auth-note{font-size:12.5px;color:var(--muted);text-align:center;margin-top:-8px}
+.nav.helper-nav{grid-template-columns:repeat(4,1fr)}
+.photo-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.photo-btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;
+  padding:16px 8px;border:2px dashed #B7C3D1;border-radius:18px;background:var(--card);font-weight:700;font-size:14px;cursor:pointer;transition:border-color .15s,transform .15s}
+.photo-btn:active{transform:scale(.98)}
+.photo-btn:hover{border-color:var(--signal)}
+.photo-btn .em{font-size:26px;line-height:1}
+.photo-btn small{display:block;color:var(--muted);font-size:12px;font-weight:500}
+.field .photo-btn{display:flex;margin-bottom:0;font-size:14px}
+.photo-btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.preview-actions{display:none;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.preview-actions.show{display:grid}
+.preview-actions .btn{padding:13px;font-size:15px}
+.photo-ok{display:none;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--ok-soft);color:#0B7A4D;font-weight:700;font-size:14px}
+.photo-ok.show{display:flex}
+.photo-ok img{width:54px;height:54px;border-radius:12px;object-fit:cover;flex:none}
+.photo-ok span{flex:1}
+.photo-ok button{text-decoration:underline;font-weight:700;color:inherit;padding:6px}
+.photo-thumb{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:14px;margin-top:10px;background:#E6EBF1}
+.geoaddr{display:block;margin-top:4px;font-weight:700;color:var(--ink);font-size:14.5px;line-height:1.35}
+.live-card{margin:14px 20px 0;padding:14px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+.live-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.live-head strong{font-size:15px}
+.livemap{display:none;height:240px;border-radius:14px;overflow:hidden;margin-top:12px;background:#DCE6DF;z-index:0}
+.live-info{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
+.live-info .big{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.live-info small{color:var(--muted);font-size:12.5px}
+.live-info .warn{color:#8A6200}
+.live-info .err{color:#C7343A}
+.hh-pin{display:grid;place-items:center}
+.hh-pin span{display:block;padding:5px 9px;border-radius:999px;font-size:12px;font-weight:800;color:#fff;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.35);border:2px solid #fff}
+.hh-helper span{background:var(--signal)}
+.hh-you span{background:var(--road)}
+.ratingline{color:#B07A00;font-weight:700}
+.sharebox{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:var(--paper)}
+.sharebox p{font-size:13px;color:var(--muted);line-height:1.4}
+.sharebox .on{color:#0B7A4D;font-weight:700}
+.sharebox .btn{padding:12px;font-size:14.5px}
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.free-note{margin:12px 20px 0;padding:11px 14px;border-radius:14px;background:var(--ok-soft);color:#0B7A4D;font-size:13px;line-height:1.45;font-weight:600}
+.svc-note{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.45}
+.icon-btn .dot{display:none}
+.icon-btn .dot.show{display:block}
+.unread{display:inline-block;min-width:20px;padding:1px 6px;margin-left:6px;border-radius:999px;background:var(--signal);color:#fff;font-size:11.5px;font-weight:800;text-align:center}
+.offers{width:100%;text-align:left;margin-top:6px}
+.offers .section-title{padding:18px 20px 8px}
+.offer{margin:0 20px 12px;padding:14px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;text-align:left}
+.offer-head{display:flex;gap:12px;align-items:center}
+.offer-head .avatar{width:46px;height:46px;font-size:17px;flex:none}
+.offer-head strong{display:block;font-size:15.5px}
+.offer-head small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+.offer-price{padding:10px 12px;border-radius:14px;background:var(--paper)}
+.offer-price b{font-size:22px;letter-spacing:-.02em}
+.offer-price small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.offer-price p{font-size:13.5px;margin-top:6px;line-height:1.4}
+.offer-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.offer-actions .btn{padding:12px 8px;font-size:14px}
+.offer-actions .wide{grid-column:1/-1}
+.guide{margin:0 20px 12px;padding:11px 14px;border-radius:14px;background:var(--warn-soft);color:#6B4B00;font-size:12.8px;line-height:1.45;text-align:left}
+.banner{margin:12px 20px 0;padding:14px;border-radius:var(--radius);background:var(--warn-soft);color:#5E4300;font-size:14px;line-height:1.45;display:flex;flex-direction:column;gap:8px}
+.banner .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.banner .btn{padding:11px;font-size:14px}
+.pricecard{margin:12px 20px 0;padding:14px;border-radius:var(--radius);background:var(--card);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
+.pricecard b{font-size:20px;letter-spacing:-.02em}
+.pricecard small{color:var(--muted);font-size:12.5px;line-height:1.45}
+.priceform{display:none;flex-direction:column;gap:6px;padding:12px;border-radius:14px;background:var(--paper)}
+.priceform.open{display:flex}
+.priceform label{display:block;font-weight:700;font-size:13px;margin-top:4px}
+.priceform .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.priceform .input,.priceform .textarea{padding:11px 12px;font-size:15px}
+.priceform .textarea{min-height:64px}
+.chatbtn{position:relative}
+/* ----- chat overlay ----- */
+.conv{position:absolute;inset:0;z-index:60;background:var(--paper);display:none;flex-direction:column}
+.conv.open{display:flex;animation:enter .2s ease}
+.conv-head{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 10px;background:var(--card);box-shadow:0 1px 0 var(--line)}
+.conv-head .title{flex:1;min-width:0}
+.conv-head strong{display:block;font-size:16px}
+.conv-head small{display:block;color:var(--muted);font-size:12px}
+.conv-note{padding:8px 16px;background:var(--warn-soft);color:#6B4B00;font-size:12px;line-height:1.4}
+.conv-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.cm{max-width:84%;padding:9px 12px;border-radius:16px;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
+.cm small{display:block;margin-top:3px;font-size:11px;opacity:.7}
+.cm .who{display:block;font-size:11.5px;font-weight:800;margin-bottom:2px;opacity:.85}
+.cm.me{align-self:flex-end;background:var(--signal);color:#fff;border-bottom-right-radius:5px}
+.cm.them{align-self:flex-start;background:var(--card);box-shadow:0 1px 2px rgba(14,42,71,.08);border-bottom-left-radius:5px}
+.conv-empty{margin:auto;text-align:center;color:var(--muted);font-size:14px;padding:20px}
+.conv-closed{display:none;padding:12px 16px;background:#E6EBF1;color:var(--muted);font-size:13px;text-align:center}
+.conv .conv-form{display:flex;flex-direction:row;gap:8px;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 12px);background:var(--card);border-top:1px solid var(--line)}
+.conv .conv-form input{flex:1;min-width:0;padding:12px 14px;border-radius:16px;border:2px solid var(--line);background:var(--paper);font-size:15px}
+.conv .conv-form input:focus{outline:none;border-color:var(--road-2)}
+.conv .conv-form button{padding:0 18px;border-radius:16px;background:var(--signal);color:#fff;font-weight:800}
+.conv .conv-form button:disabled{opacity:.5}
+/* ----- bottom sheet ----- */
+.sheet-back{position:absolute;inset:0;z-index:70;background:rgba(14,42,71,.45);display:none;align-items:flex-end}
+.sheet-back.open{display:flex}
+.sheet{width:100%;max-height:86%;overflow:auto;background:var(--paper);border-radius:24px 24px 0 0;padding:16px 18px calc(env(safe-area-inset-bottom,0px) + 18px);animation:enter .2s ease}
+.sheet header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sheet header strong{font-size:18px}
+.sheet header button{width:36px;height:36px;border-radius:12px;background:var(--card);box-shadow:var(--shadow)}
+.sheet .nitem{padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.sheet .nitem.unread-item strong::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--signal);margin-right:8px}
+.sheet .nitem small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.sheet .review{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.sheet .review small{color:var(--muted)}
+.sheet select.input,.sheet .textarea{margin-top:6px}
+.cats-check{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cats-check label{display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--card);border-radius:14px;font-size:14px;font-weight:600;margin:0}
+.mapframe{display:block;width:100%;height:170px;border:0;border-radius:14px;margin-top:10px;background:#DCE6DF}
+.coordline{display:block;font-weight:500;font-size:13px;color:var(--muted);margin-top:2px}
+.rate-card{margin:14px 20px 0;padding:16px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.rate-card p{font-size:13.5px;color:var(--muted)}
+.rate-card .star-row{display:flex;gap:4px}
+.star{font-size:36px;line-height:1;color:#CBD5E1;padding:2px 3px;transition:transform .12s,color .12s}
+.star.on{color:#F5B301}
+.star:active{transform:scale(1.15)}
+.stars-line{color:#F5B301;font-size:20px;letter-spacing:2px}
+.steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stepbtn{padding:13px 4px;border-radius:14px;font-weight:700;font-size:13px;background:var(--signal);color:#fff;box-shadow:0 6px 14px rgba(255,91,31,.28)}
+.stepbtn:disabled{background:#E6EBF1;color:#8593A5;box-shadow:none;cursor:default}
+.stepbtn.done:disabled{background:var(--ok-soft);color:#0B7A4D}
 .badge.urgent{background:var(--signal-soft);color:var(--signal-dark)}
 .badge.soon{background:var(--warn-soft);color:#8A6200}
 .badge.wait{background:#E1ECF8;color:var(--road-2)}
@@ -192,7 +329,7 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
 .geobox.err{background:#FDECEC;color:#A12A2F}
 .geobox .coords{display:block;margin-top:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--ink);user-select:text}
 .geobox button{margin-top:6px;font-weight:700;text-decoration:underline;color:inherit;font-size:13px}
-.maplink{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.maplink{color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
 .locbtn{flex:none;width:52px;border-radius:16px;background:var(--road);color:#fff;display:grid;place-items:center}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);background:#E6EBF1;border-radius:16px;padding:4px;gap:4px}
 .seg button{padding:11px 4px;border-radius:12px;font-weight:700;font-size:14px;color:var(--muted);transition:all .15s}
@@ -314,7 +451,7 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
 
 /* ===== Toast ===== */
 .toast{
-  position:absolute;left:20px;right:20px;top:calc(env(safe-area-inset-top,0px) + 16px);z-index:20;
+  position:absolute;left:20px;right:20px;top:calc(env(safe-area-inset-top,0px) + 16px);z-index:95;
   background:var(--ink);color:#fff;padding:14px 16px;border-radius:16px;font-size:14px;font-weight:600;
   box-shadow:0 12px 30px rgba(0,0,0,.3);transform:translateY(-140%);transition:transform .3s;
 }
@@ -327,9 +464,67 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
 </style>
 </head>
 <body>
+<noscript><p style="padding:24px;font-family:sans-serif">HelpHub needs JavaScript. Please turn it on in your browser and reload.</p></noscript>
 <div class="app" id="app">
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- ============ LOGIN / SIGN UP ============ -->
+  <section class="screen no-nav" id="screen-auth" aria-label="Log in or sign up">
+    <header class="topbar">
+      <div class="logo">
+        <div class="logo-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8v3c0 5 3.6 8.6 9 10 5.4-1.4 9-5 9-10V8l-9-5Z"/><path d="M12 8v6M9 11h6" stroke="#FFD23F"/></svg>
+        </div>
+        <span>Help<b>Hub</b></span>
+      </div>
+    </header>
+    <div class="hero">
+      <h1>Need help? We're here.</h1>
+      <p>Log in with your mobile number to ask for help, or to help someone nearby.</p>
+    </div>
+    <div class="seg" id="authTabs" style="margin:18px 20px 0;grid-template-columns:1fr 1fr">
+      <button type="button" data-mode="login" aria-pressed="true">Login</button>
+      <button type="button" data-mode="signup" aria-pressed="false">Sign Up</button>
+    </div>
+    <form id="authForm" novalidate>
+      <!-- Step 1: your details -->
+      <div id="authStepForm">
+        <div class="field" id="fNameWrap" style="display:none"><label for="fName">Full name</label><input class="input" id="fName" autocomplete="name" maxlength="60" placeholder="Your full name"></div>
+        <div class="field" id="fEmailWrap" style="display:none"><label for="fEmail">Gmail / Email</label><input class="input" id="fEmail" type="email" autocomplete="email" maxlength="120" placeholder="you@gmail.com"></div>
+        <div class="field"><label for="fPhone">Indian mobile number</label>
+          <div class="phonebox"><span class="prefix">+91</span><input class="input" id="fPhone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20" placeholder="10-digit mobile number"></div>
+        </div>
+        <div class="field" id="fRoleWrap" style="display:none">
+          <span class="lbl">Account type</span>
+          <div class="seg" id="roleSeg" style="grid-template-columns:1fr 1fr" role="group" aria-label="Account type">
+            <button type="button" data-role="user" aria-pressed="true">User (needs help)</button>
+            <button type="button" data-role="helper" aria-pressed="false">Helper</button>
+          </div>
+        </div>
+        <button class="btn primary" id="authSubmit" type="submit">Send OTP</button>
+      </div>
+      <!-- Step 2: enter the OTP that arrived by SMS -->
+      <div id="authStepOtp" style="display:none">
+        <p class="otp-intro" id="otpIntro"></p>
+        <div class="field"><label for="fOtp">6-digit OTP</label><input class="input otp-input" id="fOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------"></div>
+        <button class="btn primary" id="otpVerify" type="button">Verify &amp; continue</button>
+        <button class="btn ghost" id="otpResend" type="button" disabled>Resend OTP</button>
+        <button class="btn text" id="otpChange" type="button" style="margin-top:-12px">Change number</button>
+      </div>
+      <!-- Shown while a saved login is checked with the server (the dashboard stays hidden until it is confirmed) -->
+      <div id="authStepCheck" style="display:none;text-align:center">
+        <div class="spin" id="checkSpin" aria-hidden="true"></div>
+        <p class="otp-intro" id="checkMsg" role="status">Checking your login...</p>
+        <button class="btn primary" id="checkRetry" type="button" style="display:none">Try again</button>
+        <button class="btn ghost" id="checkOther" type="button" style="display:none">Log in with a different number</button>
+      </div>
+      <div id="recaptcha-container"></div>
+      <div class="errmsg" id="authMsg" role="alert" style="text-align:center;margin-top:-10px"></div>
+      <p class="auth-note" id="serverStatus" aria-live="polite">Checking server...</p>
+      <p class="auth-note">An OTP is sent by SMS to your mobile number and is valid for a few minutes. Never share it with anyone.</p>
+    </form>
+  </section>
 
   <!-- ============ HOME ============ -->
   <section class="screen active" id="screen-home" aria-label="Home">
@@ -342,7 +537,7 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
       </div>
       <button class="icon-btn" id="btnBell" aria-label="Notifications">
         <svg class="ico" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
-        <span class="dot"></span>
+        <span class="dot" id="bellDot"></span>
       </button>
     </header>
 
@@ -358,6 +553,7 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
       <svg class="ico chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
     </button>
 
+    <p class="free-note">HelpHub is 100% free to use. Community help is free. Professionals set their own prices and you approve them first.</p>
     <div class="section-title"><h2>What do you need help with?</h2></div>
     <div class="grid" id="catGrid"></div>
 
@@ -371,11 +567,20 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
       <button class="back" data-go="home" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
       <h2>Request help</h2>
     </div>
+    <div class="geobox show info" style="margin:4px 20px 0">College prototype. For a real emergency, call <a href="tel:112" style="color:var(--signal-dark);font-weight:700">112</a>.</div>
     <form id="reqForm" novalidate>
       <div class="field">
         <span class="lbl" id="lblCat">Problem category</span>
         <div class="chips" id="catChips" role="group" aria-labelledby="lblCat"></div>
         <div class="errmsg" id="errCat">Choose what went wrong.</div>
+      </div>
+      <div class="field">
+        <span class="lbl" id="lblSvc">Type of help</span>
+        <div class="seg" id="svcSeg" role="group" aria-labelledby="lblSvc" style="grid-template-columns:1fr 1fr">
+          <button type="button" data-svc="free" aria-pressed="true">Free community help</button>
+          <button type="button" data-svc="paid" aria-pressed="false">Paid professional</button>
+        </div>
+        <p class="svc-note" id="svcNote"></p>
       </div>
       <div class="field">
         <label for="desc">Description</label>
@@ -397,8 +602,9 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
         <div class="errmsg" id="errName">Enter your name.</div>
       </div>
       <div class="field">
-        <label for="phone">Phone number</label>
-        <input class="input" id="phone" type="tel" inputmode="tel" placeholder="10-digit mobile number" autocomplete="tel" maxlength="20">
+        <label for="phone">Contact number (verified)</label>
+        <input class="input" id="phone" type="tel" inputmode="tel" readonly style="background:#EEF1F5" aria-describedby="phoneHint" maxlength="20">
+        <div style="font-size:12.5px;color:var(--muted);margin-top:6px" id="phoneHint">Your verified number. It is shared only with the helper who accepts your request.</div>
         <div class="errmsg" id="errPhone">Enter a valid phone number so the helper can call you.</div>
       </div>
       <div class="field">
@@ -411,12 +617,26 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
       </div>
       <div class="field">
         <span class="lbl">Photo (optional)</span>
-        <label class="upload" id="uploadBox">
-          <span class="ui"><svg class="ico" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
-          <span><strong>Add a photo</strong><small>Helps the helper bring the right tools</small></span>
-          <input type="file" id="photo" accept="image/*">
-        </label>
-        <div class="preview" id="preview"><img id="previewImg" alt="Photo of the problem"><button type="button" id="rmPhoto" aria-label="Remove photo"><svg class="ico" width="18" height="18" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        <div class="photo-actions" id="photoActions">
+          <label class="photo-btn" id="btnTakePhoto">
+            <span class="em" aria-hidden="true">&#128247;</span>
+            <span>Take Photo</span><small>Opens your camera</small>
+            <input type="file" id="photoCamera" accept="image/*" capture="environment" aria-label="Take Photo with camera">
+          </label>
+          <label class="photo-btn" id="btnGalleryPhoto">
+            <span class="em" aria-hidden="true">&#128444;&#65039;</span>
+            <span>Choose from Gallery</span><small>Pick an existing photo</small>
+            <input type="file" id="photoGallery" accept="image/*" aria-label="Choose a photo from gallery">
+          </label>
+        </div>
+        <p class="svc-note" id="camHint">On computers, Take Photo opens the file picker. If your camera is blocked or unavailable, use Choose from Gallery.</p>
+        <div class="preview" id="preview"><img id="previewImg" alt="Preview of the photo you took"></div>
+        <div class="preview-actions" id="previewActions">
+          <button type="button" class="btn ghost" id="btnRetake">Retake</button>
+          <button type="button" class="btn primary" id="btnUsePhoto">Use Photo</button>
+        </div>
+        <div class="photo-ok" id="photoOk"><img id="photoThumb" alt="Attached photo"><span>Photo added</span><button type="button" id="rmPhoto">Remove</button></div>
+        <div class="errmsg" id="photoMsg" role="alert"></div>
       </div>
       <button class="btn primary" type="submit">Request help</button>
       <div class="errmsg" id="errSubmit" role="alert" style="text-align:center;margin-top:-10px"></div>
@@ -436,6 +656,11 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     <p class="sub" id="findStatus">Contacting helpers around you…</p>
     <div class="summary" id="findSummary"></div>
     <div class="tracker" id="trackerFind" aria-label="Request progress"></div>
+    <div class="offers" id="offersWrap" style="display:none">
+      <div class="section-title"><h2>Helpers interested <span id="offerCount" style="color:var(--muted);font-weight:600"></span></h2></div>
+      <div class="guide" id="guideNote" style="display:none"></div>
+      <div id="offersList"></div>
+    </div>
     <div class="spacer"></div>
     <div class="sticky-cta"><button class="btn text" id="btnCancelFind">Cancel request</button></div>
   </section>
@@ -443,11 +668,6 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
   <!-- ============ HELPER FOUND ============ -->
   <section class="screen no-nav" id="screen-track" aria-label="Helper on the way">
     <div class="subhead"><h2 id="trackTitle">Helper found</h2></div>
-    <div class="map" aria-hidden="true">
-      <div class="route"><i id="routeFill"></i></div>
-      <div class="pin"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
-      <div class="van" id="van"><svg class="ico" viewBox="0 0 24 24"><path d="M3 16V7h11v9M14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></div>
-    </div>
     <div class="eta">
       <div><div class="big" id="etaBig">Helper Found</div><small id="etaSmall">Live from HelpHub server</small></div>
       <span class="state" id="etaState">Step 2 of 5</span>
@@ -455,13 +675,24 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     <div class="tracker" id="trackerTrack" aria-label="Request progress"></div>
     <div class="helper">
       <div class="avatar" id="hAvatar">HH</div>
-      <div><strong id="hName">HelpHub helper</strong><span id="hVeh">Assigned to your request</span><span>Status updates come from the server</span></div>
+      <div style="min-width:0;flex:1"><strong id="hName">HelpHub helper</strong><span id="hVeh">Assigned to your request</span><span class="ratingline" id="hRating"></span><span id="hPhone"></span></div>
     </div>
     <div class="actions">
       <a class="btn dark" id="btnCall" href="tel:112" style="text-decoration:none"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg><span id="callTxt">Call 112</span></a>
-      <button class="btn ghost" id="btnMsg"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/></svg>Message</button>
+      <button class="btn ghost" id="btnMsg"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/></svg><span id="msgTxt">Message</span></button>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="btnHelperProfile" style="padding:12px;font-size:14px">Profile &amp; reviews</button>
+      <button class="btn ghost" id="btnReportHelper" style="padding:12px;font-size:14px">Report a problem</button>
+    </div>
+    <div id="priceBox"></div>
+    <div class="live-card" id="liveCard" style="display:none">
+      <div class="live-head"><strong>Helper's live location</strong><span class="badge cancel" id="liveBadge">Not sharing</span></div>
+      <div class="livemap" id="liveMap" aria-label="Map showing you and your helper"></div>
+      <div class="live-info" id="liveInfo" aria-live="polite"></div>
     </div>
     <div class="menu" id="trackInfo"></div>
+    <div id="ratingBox"></div>
     <div class="spacer"></div>
     <div class="sticky-cta" style="margin-top:18px">
       <button class="btn primary" id="btnResolved" style="display:none">Problem solved</button>
@@ -471,8 +702,8 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
   </section>
 
   <!-- ============ MY REQUESTS ============ -->
-  <section class="screen" id="screen-requests" aria-label="My requests">
-    <div class="subhead"><h2>My requests</h2></div>
+  <section class="screen" id="screen-requests" aria-label="History">
+    <div class="subhead"><h2>History</h2></div>
     <div class="list" id="allList" style="margin-top:10px"></div>
   </section>
 
@@ -488,8 +719,9 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
   <!-- ============ HELPER DASHBOARD ============ -->
   <section class="screen" id="screen-helper" aria-label="Helper dashboard">
     <div class="subhead">
-      <button class="back" data-go="profile" aria-label="Back to profile"><svg class="ico" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
       <h2>Helper Dashboard</h2>
+      <button class="icon-btn" id="btnBellH" aria-label="Notifications" style="margin-left:auto"><svg class="ico" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="dot" id="bellDotH"></span></button>
+      <button class="icon-btn" data-logout aria-label="Log out" style="margin-left:10px"><svg class="ico" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/></svg></button>
     </div>
     <div class="profile-card">
       <div class="avatar" id="hpAvatar">HH</div>
@@ -505,8 +737,20 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
       <div class="section-title"><h2>My active jobs <span id="mineCount" style="color:var(--muted);font-weight:600"></span></h2></div>
       <div class="list" id="mineList"></div>
     </div>
-    <div class="section-title"><h2>Open requests <span id="openCount" style="color:var(--muted);font-weight:600"></span></h2><button class="link" id="btnRefreshOpen">Refresh</button></div>
+    <div id="offersMineWrap" style="display:none">
+      <div class="section-title"><h2>My offers <span id="offersMineCount" style="color:var(--muted);font-weight:600"></span></h2></div>
+      <div class="list" id="offersMineList"></div>
+    </div>
+    <div class="section-title"><h2>Open requests <span id="openCount" style="color:var(--muted);font-weight:600"></span></h2><span><button class="link" id="btnNearby">Use my location</button> <button class="link" id="btnRefreshOpen">Refresh</button></span></div>
+    <p class="svc-note" id="nearbyNote" style="padding:0 22px">Accepting a request only shows your interest. The requester decides who to confirm, and for paid work approves your price first.</p>
     <div class="list" id="openList"></div>
+  </section>
+
+  <!-- ============ HELPER HISTORY ============ -->
+  <section class="screen" id="screen-helperhistory" aria-label="Helper history">
+    <div class="subhead"><h2>History</h2></div>
+    <div class="summary" id="hhSummary" style="margin-top:8px;display:none"></div>
+    <div class="list" id="hhList" style="margin-top:14px"></div>
   </section>
 
   <!-- ============ HELPER PROFILE ============ -->
@@ -515,43 +759,85 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
       <button class="back" data-go="helper" aria-label="Back to dashboard"><svg class="ico" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
       <h2>Helper profile</h2>
     </div>
-    <p style="padding:4px 22px 0;color:var(--muted);font-size:14px">Saved on this device only. No login needed for now.</p>
+    <div class="menu" style="margin-top:10px">
+      <label class="row" style="cursor:pointer"><svg class="ico ri" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="grow">Profile photo<small id="avatarMsgH">Optional. Shown to the requester after you accept.</small></span><input type="file" id="avatarInputH" accept="image/*" hidden><b style="color:var(--signal-dark)">Change</b></label>
+      <button class="row" type="button" id="avatarRemoveH"><svg class="ico ri" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="grow">Remove photo</span></button>
+    </div>
+    <p id="hfAccount" style="padding:4px 22px 0;color:var(--muted);font-size:14px">Phone and vehicle are saved on this device.</p>
     <form class="hform" id="helperForm" novalidate>
-      <div class="field"><label for="hfName">Helper name</label><input class="input" id="hfName" maxlength="60" autocomplete="name"></div>
-      <div class="field"><label for="hfPhone">Phone</label><input class="input" id="hfPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel"></div>
+      <div class="field"><label for="hfName">Helper name</label><input class="input" id="hfName" maxlength="60" autocomplete="name" readonly style="background:#EEF1F5" aria-describedby="hfNameHint"></div>
+      <div class="field"><label for="hfPhone">Phone (verified account number)</label><input class="input" id="hfPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" readonly style="background:#EEF1F5"></div>
       <div class="field"><label for="hfType">Vehicle type</label>
         <select class="input" id="hfType"><option>Bike mechanic</option><option>Mobile repair van</option><option>Tow truck</option><option>Fuel delivery bike</option><option>Other</option></select></div>
       <div class="field"><label for="hfNumber">Vehicle number</label><input class="input" id="hfNumber" maxlength="20" placeholder="e.g. UP14 AB 2041"></div>
       <button class="btn dark" type="submit">Save profile</button>
     </form>
+    <div class="hform" id="servicesBox" style="display:flex;margin-top:12px">
+      <strong>Services I offer</strong>
+      <p class="svc-note" style="margin:0">Requesters see these on your profile. If you choose none, you see requests in every category.</p>
+      <div class="cats-check" id="servicesList"></div>
+      <div class="errmsg" id="servicesMsg" role="status"></div>
+      <button class="btn dark" type="button" id="btnSaveServices">Save services</button>
+    </div>
+    <div class="sticky-cta" style="margin-top:14px"><button class="btn text" data-logout>Log out</button></div>
   </section>
 
   <!-- ============ PROFILE ============ -->
   <section class="screen" id="screen-profile" aria-label="Profile">
     <div class="subhead"><h2>Profile</h2></div>
     <div class="profile-card">
-      <div class="avatar">AK</div>
-      <div><strong style="font-size:18px">Aman Kumar</strong><br><small>Ghaziabad, Uttar Pradesh</small></div>
+      <div class="avatar" id="profAvatar">HH</div>
+      <div style="min-width:0"><strong id="profName" style="font-size:18px"></strong><br><small id="profEmail" style="overflow-wrap:anywhere"></small></div>
     </div>
     <div class="menu">
-      <button class="row" data-go="helper"><svg class="ico ri" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.500 3.300 7.800 8 9 4.700-1.200 8-4.500 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg><span class="grow">Helper Dashboard<small>See open requests and accept jobs</small></span><svg class="ico" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
-      <button class="row" data-go="helperprofile"><svg class="ico ri" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg><span class="grow">Helper profile<small>Name, phone and vehicle</small></span><svg class="ico" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <label class="row" style="cursor:pointer"><svg class="ico ri" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="grow">Profile photo<small id="avatarMsgU">Optional. Shown to your helper after they accept.</small></span><input type="file" id="avatarInputU" accept="image/*" hidden><b style="color:var(--signal-dark)">Change</b></label>
+      <button class="row" type="button" id="avatarRemoveU"><svg class="ico ri" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="grow">Remove photo</span></button>
       <div class="row"><svg class="ico ri" viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9 8.500 6H6"/></svg><span class="grow">My vehicle<small>Bike · UP14 XX 0000</small></span></div>
       <div class="row"><svg class="ico ri" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg><span class="grow">Emergency contact<small>Not added yet</small></span></div>
       <button class="row" id="swLoc" role="switch" aria-checked="true"><svg class="ico ri" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span class="grow">Share live location<small>Only while a request is active</small></span><span class="switch" aria-hidden="true"></span></button>
       <button class="row" id="swNote" role="switch" aria-checked="true"><svg class="ico ri" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="grow">Notifications<small>Helper updates and arrival alerts</small></span><span class="switch" aria-hidden="true"></span></button>
       <button class="row" id="btnClear"><svg class="ico ri" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="grow">Clear request history</span></button>
+      <button class="row" data-logout><svg class="ico ri" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/></svg><span class="grow">Log out</span></button>
     </div>
   </section>
 
   <!-- ============ BOTTOM NAV ============ -->
-  <nav class="nav" id="nav" aria-label="Main">
+  <nav class="nav hidden" id="nav" aria-label="Main">
     <button data-go="home" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9H3v-9Z"/><path d="M9 20v-6h6v6"/></svg>Home</button>
-    <button data-go="requests"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-2 2-2-2-2 2-2-2-3 2V6a2 2 0 0 1 2-2Z" transform="translate(-1 0)"/><path d="M8 9h7M8 13h5"/></svg>Requests</button>
+    <button data-go="requests"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-2 2-2-2-2 2-2-2-3 2V6a2 2 0 0 1 2-2Z" transform="translate(-1 0)"/><path d="M8 9h7M8 13h5"/></svg>History</button>
     <button class="fab" data-go="request" aria-label="Request help"><span class="disc"><svg class="ico" style="width:28px;height:28px" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></svg></span></button>
     <button data-go="profile"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg>Profile</button>
     <a href="tel:112" aria-label="Call emergency number 112"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>SOS 112</a>
   </nav>
+  <nav class="nav helper-nav hidden" id="navHelper" aria-label="Helper">
+    <button data-go="helper" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.500 3.300 7.800 8 9 4.700-1.200 8-4.500 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>Jobs</button>
+    <button data-go="helperhistory"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-2 2-2-2-2 2-2-2-3 2V6a2 2 0 0 1 2-2Z" transform="translate(-1 0)"/><path d="M8 9h7M8 13h5"/></svg>History</button>
+    <button data-go="helperprofile"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg>Profile</button>
+    <a href="tel:112" aria-label="Call emergency number 112"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>SOS 112</a>
+  </nav>
+  <!-- ============ CHAT ============ -->
+  <section class="conv" id="convPanel" role="dialog" aria-modal="true" aria-label="Chat">
+    <header class="conv-head">
+      <button class="back" id="convClose" aria-label="Close chat"><svg class="ico" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <div class="title"><strong id="convTitle">Chat</strong><small id="convSub"></small></div>
+      <button class="link" id="convReport">Report</button>
+    </header>
+    <div class="conv-note">Use chat to agree on the work and charges. Phone numbers are shown only after the requester confirms a helper. Never share OTPs, UPI PINs or passwords.</div>
+    <div class="conv-body" id="convBody" aria-live="polite"></div>
+    <div class="conv-closed" id="convClosed"></div>
+    <form class="conv-form" id="convForm" novalidate>
+      <input id="convInput" maxlength="1000" placeholder="Type a message..." autocomplete="off" aria-label="Your message">
+      <button type="submit" id="convSend">Send</button>
+    </form>
+  </section>
+
+  <!-- ============ SHEET (notifications, profiles, reports) ============ -->
+  <div class="sheet-back" id="sheetBack">
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <header><strong id="sheetTitle"></strong><button type="button" id="sheetClose" aria-label="Close">&#10005;</button></header>
+      <div id="sheetBody"></div>
+    </section>
+  </div>
 </div>
 
 <script>
@@ -565,39 +851,80 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     battery:'<svg class="ico" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="11" rx="2"/><path d="M22 11v3M8 10v5M6 12.500h4M14 12.500h3"/></svg>',
     tow:'<svg class="ico" viewBox="0 0 24 24"><path d="M2 16V7h10v9M12 10h5l3 3v3h-8"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
     fuel:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 9h2.500a2 2 0 0 1 2 2v5a1.500 1.500 0 0 0 3 0V8l-3-3"/><path d="M7 8h4"/></svg>',
+    medical:'<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>',
+    plumbing:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 3s6 6.2 6 10.500a6 6 0 0 1-12 0C6 9.200 12 3 12 3Z"/><path d="M9.500 14a2.500 2.500 0 0 0 2.500 2.500"/></svg>',
+    electric:'<svg class="ico" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>',
+    repair:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>',
     other:'<svg class="ico" viewBox="0 0 24 24"><path d="M14.500 6.500a4 4 0 0 0-5 5L3 18l3 3 6.500-6.500a4 4 0 0 0 5-5l-2.500 2.500-2.500-.5-.5-2.500 2.500-2.500Z"/></svg>'
   };
   var CATS = [
-    {id:"bike",    name:"Bike Breakdown", hint:"Won't start or stalled", icon:"bike"},
-    {id:"tyre",    name:"Flat Tyre",      hint:"Puncture or burst",      icon:"tyre"},
-    {id:"battery", name:"Dead Battery",   hint:"Jump-start or swap",     icon:"battery"},
-    {id:"tow",     name:"Towing",         hint:"Move vehicle to a garage",icon:"tow"},
-    {id:"fuel",    name:"Fuel Emergency", hint:"Ran out of fuel",        icon:"fuel"},
-    {id:"other",   name:"Other",          hint:"Something else",         icon:"other"}
+    {id:"medical", name:"Medical Assistance", hint:"Injury or health emergency", icon:"medical"},
+    {id:"vehicle", name:"Vehicle Breakdown",  hint:"Won't start or stalled",     icon:"bike"},
+    {id:"tyre",    name:"Flat Tyre",          hint:"Puncture or burst",          icon:"tyre"},
+    {id:"battery", name:"Battery Problem",    hint:"Jump-start or swap",         icon:"battery"},
+    {id:"fuel",    name:"Fuel Problem",       hint:"Ran out of fuel",            icon:"fuel"},
+    {id:"other",   name:"Other Emergency",    hint:"Something else",             icon:"other"},
+    {id:"plumbing",   name:"Plumbing",        hint:"Leaks, pipes, taps",        icon:"plumbing",  paid:true},
+    {id:"electrical", name:"Electrical Work", hint:"Wiring, switches, fuses",   icon:"electric",  paid:true},
+    {id:"repair",     name:"Repair Service",  hint:"Appliances and home repairs", icon:"repair",  paid:true}
   ];
-  var STATUS_FLOW = ["Searching for help","Helper Found","On The Way","Help Started","Completed"];
+  // Names used by older versions of HelpHub (so old history still shows an icon)
+  var LEGACY = {"Bike Breakdown":"vehicle", "Towing":"vehicle", "Dead Battery":"battery", "Fuel Emergency":"fuel", "Other":"other"};
+  // Requested -> Accepted -> On the Way -> Arrived -> Completed   (database words on the left of each pair below)
+  var STATUS_FLOW = ["Searching for help","Helper Found","On The Way","Arrived","Completed"];
+  var ACCEPTED_STATUSES = ["Helper Found","On The Way","Arrived","Help Started"];   // a helper is assigned and the job is running
+  function flowIndex(s){ return s === "Help Started" ? 3 : STATUS_FLOW.indexOf(s); }  // "Help Started" only exists in old requests
   var OFFLINE_MSG = "Unable to connect to HelpHub server.";
   var POLL_MS = 5000;                       // ask the server for the latest status every 5 seconds
   var STORE_ID = "helphub.currentRequestId";
   var STORE_CONTACT = "helphub.contact";
+  var SESSION_KEY = "helphub.session";
   // How the tracking screen looks for each status that comes from the server.
   var TRACK = {
-    "Helper Found": {pct:.12, title:"Helper found"},
-    "On The Way":   {pct:.55, title:"Helper on the way"},
-    "Help Started": {pct:1,   title:"Help in progress"},
-    "Completed":    {pct:1,   title:"Request completed"}
+    "Helper Found": {title:"Helper accepted"},
+    "On The Way":   {title:"Helper on the way"},
+    "Arrived":      {title:"Helper has arrived"},
+    "Help Started": {title:"Help in progress"},
+    "Completed":    {title:"Request completed"}
   };
 
   /* ---------- Backend connection ---------- */
-  // Opened by double-click (file://)? Talk to Flask directly.
-  // Served by Flask (http://127.0.0.1:5000)? A relative path is enough.
-  var API = (location.protocol === "file:") ? "http://127.0.0.1:5000" : "";
+  // API_BASE_URL comes from config.js (a public setting, not a secret).
+  // On your own computer (http://127.0.0.1:5000) the page and the API share one address.
+  var CONFIG = window.HELPHUB_CONFIG || {};
+  // ---- Everything in one file? Put your settings here instead of config.js (public values only, never secrets) ----
+  var INLINE_API_BASE_URL = "";          // e.g. "https://helphub-api.onrender.com"
+  var INLINE_FIREBASE_CONFIG = null;     // only if you log in with Firebase: {apiKey:"...", authDomain:"...", projectId:"...", appId:"..."}
+  function realUrl(u){ u = String(u || "").trim(); return (u && u.indexOf("YOUR-") < 0) ? u : ""; }
+  var IS_LOCAL = (location.hostname === "localhost" || location.hostname === "127.0.0.1");
+  var API = IS_LOCAL ? "" : (realUrl(CONFIG.API_BASE_URL) || realUrl(INLINE_API_BASE_URL)).replace(/\/+$/, "");
+  var NOT_CONFIGURED = !IS_LOCAL && !API;
+  var NOT_CONFIGURED_MSG = "The app isn't connected to a server yet. Set API_BASE_URL in config.js (or INLINE_API_BASE_URL at the top of the script in index.html) to your backend address.";
+
+  /* ---------- Who is logged in? ---------- */
+  // The server gives us a random session token when we log in. It is kept in this browser
+  // and sent with every request. (There is no password or secret in this file.)
+  var session = loadSession();
+  function loadSession(){
+    try{ var x = JSON.parse(localStorage.getItem(SESSION_KEY)||"null"); if(x && x.token && x.user){ return x; } }catch(e){}
+    return null;
+  }
+  function saveSession(x){
+    session = x;
+    try{ if(x){ localStorage.setItem(SESSION_KEY, JSON.stringify(x)); } else { localStorage.removeItem(SESSION_KEY); } }catch(e){}
+    if(window.HelpHubChat){ window.HelpHubChat.refresh(); }       // show / hide the AI button
+  }
+  // Saved things (current request, contact details...) are kept separately for each account.
+  // The account's own mobile number as 10 digits (e.g. 9876543210) and as "+91 98765 43210"
+  function accountPhone10(){ return session ? String(session.user.phoneNumber || "").replace(/^\+91/, "") : ""; }
+  function fmtPhone(p){ var d = String(p || "").replace(/^\+91/, ""); return "+91 " + d.slice(0,5) + " " + d.slice(5); }
+  function uk(base){ return base + "." + (session ? session.user.id : "anon"); }
 
   /* ---------- State (the real data always comes from the server) ---------- */
   var requests = [];            // GET /api/requests
   var listState = "loading";    // loading | ok | error
   var listErr = "";
-  var form = {cat:null, urgency:"Soon", photo:null, lat:null, lng:null};
+  var form = {cat:null, urgency:"Soon", photo:null, lat:null, lng:null, svc:"free", svcTouched:false};
   var current = null;           // the request being tracked right now
   var lastStatus = null;
   var pollTimer = null;
@@ -609,7 +936,30 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
   function $(id){ return document.getElementById(id); }
   function esc(s){ var d=document.createElement("div"); d.textContent=(s==null?"":s); return d.innerHTML; }
   function cat(id){ return CATS.filter(function(c){return c.id===id;})[0] || CATS[5]; }
-  function catByName(n){ return CATS.filter(function(c){return c.name===n;})[0] || CATS[5]; }
+  function catByName(n){
+    var c = CATS.filter(function(x){ return x.name===n; })[0];
+    return c || cat(LEGACY[n] || "other");
+  }
+  // Friendly request ID, e.g. id 42 -> HH-1042 (same rule as the server)
+  function code(id){ return "HH-" + (1000 + Number(id)); }
+  // The database says "Searching for help"; people see "Searching for Helper"
+  // What people see for each database status
+  var STATUS_LABELS = {"Searching for help":"Requested", "Helper Found":"Confirmed", "On The Way":"On the Way", "Arrived":"Arrived", "Help Started":"In progress"};
+  function statusText(s){ return STATUS_LABELS[s] || s; }
+  function fmtDate(iso){
+    return new Date(iso).toLocaleString([], {day:"numeric", month:"short", year:"numeric", hour:"numeric", minute:"2-digit"});
+  }
+  function stars(n){ n = Number(n)||0; return "\u2605\u2605\u2605\u2605\u2605".slice(0,n) + "\u2606\u2606\u2606\u2606\u2606".slice(0,5-n); }
+  // Google Maps link (a normal URL - no API key needed) and an OpenStreetMap preview
+  function gmapLink(lat, lng){ return "https://www.google.com/maps/search/?api=1&query=" + Number(lat) + "," + Number(lng); }
+  function gmapBtn(lat, lng){
+    return '<a class="btn ghost maplink" href="'+gmapLink(lat,lng)+'" target="_blank" rel="noopener noreferrer" style="margin-top:10px;padding:13px;font-size:15px"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Open in Google Maps</a>';
+  }
+  function mapEmbed(lat, lng){
+    lat = Number(lat); lng = Number(lng); var d = 0.004;
+    var bbox = (lng-d)+","+(lat-d/1.4)+","+(lng+d)+","+(lat+d/1.4);
+    return '<iframe class="mapframe" title="Map of the shared location" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox='+bbox+'&layer=mapnik&marker='+lat+'%2C'+lng+'"></iframe>';
+  }
   function ago(ts){
     var m = Math.round((Date.now()-ts)/60000);
     if(m<1) return "Just now";
@@ -623,49 +973,50 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     clearTimeout(toastT); toastT=setTimeout(function(){t.classList.remove("show");},3500);
   }
   // localStorage only remembers WHICH request is current. The data itself lives in SQLite.
-  function storeId(id){ try{ if(id===null){ localStorage.removeItem(STORE_ID); } else { localStorage.setItem(STORE_ID, String(id)); } }catch(e){} }
-  function storedId(){ try{ return localStorage.getItem(STORE_ID); }catch(e){ return null; } }
-  function saveContact(n,p){ try{ localStorage.setItem(STORE_CONTACT, JSON.stringify({n:n,p:p})); }catch(e){} }
+  function storeId(id){ try{ if(id===null){ localStorage.removeItem(uk(STORE_ID)); } else { localStorage.setItem(uk(STORE_ID), String(id)); } }catch(e){} }
+  function storedId(){ try{ return localStorage.getItem(uk(STORE_ID)); }catch(e){ return null; } }
+  function saveContact(n,p){ try{ localStorage.setItem(uk(STORE_CONTACT), JSON.stringify({n:n,p:p})); }catch(e){} }
   function fillContact(){
     try{
-      var c = JSON.parse(localStorage.getItem(STORE_CONTACT)||"null");
-      if(c){ $("name").value = c.n||""; $("phone").value = c.p||""; }
+      var c = JSON.parse(localStorage.getItem(uk(STORE_CONTACT))||"null");
+      if(c){ $("name").value = c.n||""; }
+      else if(session){ $("name").value = session.user.fullName; }
+      $("phone").value = accountPhone10();            // the contact number is always the verified account number
     }catch(e){}
   }
 
   /* ---------- Talking to Flask ---------- */
   // Sends a request with fetch() and returns the JSON reply.
-  // Each request you create comes with a secret token. We keep it in this browser only,
-  // and send it back so the server knows these GPS coordinates are yours to see.
-  var TOKENS_KEY = "helphub.tokens";
-  function getTokens(){ try{ return JSON.parse(localStorage.getItem(TOKENS_KEY)||"{}") || {}; }catch(e){ return {}; } }
-  function saveToken(id, token){
-    if(!token){ return; }
-    var t = getTokens(); t[id] = token;
-    try{ localStorage.setItem(TOKENS_KEY, JSON.stringify(t)); }catch(e){}
-  }
-  function tokenFor(path){
-    var m = /^\/api\/requests\/(\d+)/.exec(path);
-    return m ? getTokens()[m[1]] : null;
-  }
   function api(path, method, body, extraHeaders){
+    // The backend address was never filled in (still the example text)?
+    if(NOT_CONFIGURED){ return Promise.reject(new Error(NOT_CONFIGURED_MSG)); }
     var options = {method: method || "GET"};
     var headers = {};
     if(body){ headers["Content-Type"] = "application/json"; options.body = JSON.stringify(body); }
-    var tk = tokenFor(path); if(tk){ headers["X-Access-Token"] = tk; }
+    if(session){ headers["Authorization"] = "Bearer " + session.token; }
     if(extraHeaders){ for(var k in extraHeaders){ headers[k] = extraHeaders[k]; } }
     if(Object.keys(headers).length){ options.headers = headers; }
     return fetch(API + path, options).then(function(res){
-      return res.json().catch(function(){ return {}; }).then(function(data){
-        if(!res.ok){ throw new Error(data.error || "HelpHub server returned an error ("+res.status+"). Please try again."); }
+      return res.text().then(function(text){
+        var data = null;
+        try{ data = JSON.parse(text); }catch(e){}            // HelpHub's server always answers with JSON
+        if(res.status === 401 && session && !/^\/api\/auth\/(login|signup)/.test(path)){
+          forceLogout("Your session ended. Please log in again.");
+          throw new Error("Please log in again.");
+        }
+        if(data === null){                                   // not JSON = we reached the wrong place
+          if(res.status === 404){ throw new Error("Server address not found (404) for " + path + ". Check that API_BASE_URL in config.js points to your HelpHub backend."); }
+          throw new Error("The server sent an unexpected reply (" + res.status + "). Check that API_BASE_URL in config.js points to your HelpHub backend.");
+        }
+        if(!res.ok){
+          if(res.status === 404 && !data.error){ throw new Error("This part of the server wasn't found (404): " + path); }
+          var failure = new Error(data.error || "HelpHub server returned an error (" + res.status + "). Please try again.");
+          failure.code = data.code; failure.status = res.status; failure.retryAfter = data.retryAfterSeconds; failure.emergency = !!data.emergency;
+          throw failure;
+        }
         return data;
       });
     });
-  }
-  // OpenStreetMap link (no API key needed)
-  function mapLink(lat, lng){
-    lat = Number(lat); lng = Number(lng);
-    return "https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lng+"#map=17/"+lat+"/"+lng;
   }
   function hasGps(r){ return r && r.latitude !== null && r.latitude !== undefined && r.longitude !== null && r.longitude !== undefined; }
   // fetch() throws a TypeError when the server can't be reached at all.
@@ -694,23 +1045,35 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
   function syncList(r){ requests = requests.map(function(x){ return x.id===r.id ? r : x; }); }
 
   /* ---------- Navigation ---------- */
-  var NAV_SCREENS = {home:1, requests:1, profile:1, helper:1, helperprofile:1};
+  var authGate = false;     // true while a saved login is being checked with the server
+  var NAV_SCREENS = {home:1, requests:1, profile:1};
+  var USER_SCREENS = {home:1, requests:1, request:1, finding:1, track:1, detail:1, profile:1};
+  var HELPER_SCREENS = {helper:1, helperprofile:1, helperhistory:1};
   function go(name){
+    // Each account type only gets its own screens.
+    var role = session ? session.user.role : null;
+    if(!role){ name = "auth"; }
+    else if(name === "auth" && authGate){ /* a saved login is being checked: stay on the login screen */ }
+    else if(role==="helper" && !HELPER_SCREENS[name]){ name = "helper"; }
+    else if(role==="user" && !USER_SCREENS[name]){ name = "home"; }
     currentScreen = name;
+    $("app").setAttribute("data-screen", name);              // lets chatbot.css keep its button clear of other buttons
     var screens = document.querySelectorAll(".screen");
     for(var i=0;i<screens.length;i++){ screens[i].classList.remove("active"); }
     var target = $("screen-"+name); target.classList.add("active"); target.scrollTop = 0;
-    $("nav").classList.toggle("hidden", !NAV_SCREENS[name]);
+    $("nav").classList.toggle("hidden", !(role==="user" && NAV_SCREENS[name]));
+    $("navHelper").classList.toggle("hidden", role!=="helper" || name==="auth");
     var btns = document.querySelectorAll(".nav button[data-go]");
     for(var j=0;j<btns.length;j++){
       var b = btns[j];
       if(b.classList.contains("fab")) continue;
-      var navKey = (name==="helper" || name==="helperprofile") ? "profile" : name;
-      if(b.getAttribute("data-go")===navKey) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
+      if(b.getAttribute("data-go")===name) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
     }
     if(name==="home" || name==="requests"){ render(); loadRequests(); }   // GET /api/requests
-    if(name==="helper"){ renderHelperCard(); loadOpen(); loadMine(); startHelperPolling(); } else { stopHelperPolling(); }
-    if(name==="helperprofile"){ fillHelperForm(); }
+    if(name==="helper"){ renderHelperCard(); loadOpen(); loadMine(); loadMyOffers(); startHelperPolling(); } else { stopHelperPolling(); }
+    if(name==="helperprofile"){ fillHelperForm(); loadServices(); }
+    if(name==="profile" || name==="helperprofile" || name==="helper"){ loadMyAvatar(); }
+    if(name==="helperhistory"){ render(); loadRequests(); }
   }
   document.addEventListener("click", function(e){
     var el = e.target.closest("[data-go]");
@@ -719,16 +1082,32 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
   });
 
   /* ---------- Lists (Home + Requests) ---------- */
-  function statusLabel(r){
-    return r.status==="Completed" ? ["done","Completed"] : r.status==="Cancelled" ? ["cancel","Cancelled"] : ["active", r.status];
+  // The server sends r.phase for people to read: Requested / Helper Interested / Price Proposed / Confirmed / On the Way / Arrived / Completed / Cancelled
+  function phaseText(r){ return r.phase || statusText(r.status); }
+  function inr(n){ return "\u20b9" + Number(n).toLocaleString("en-IN"); }
+  function svcBadge(t){ return '<span class="badge ' + (t==="paid" ? "urgent" : "done") + '">' + (t==="paid" ? "Paid" : "Free") + '</span>'; }
+  function svcLabel(t){ return t==="paid" ? "Paid professional service" : "Free community help"; }
+  function fmtTime(iso){
+    var d = new Date(iso), now = new Date();
+    return d.toDateString()===now.toDateString() ? d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) : d.toLocaleString([], {day:"numeric", month:"short", hour:"numeric", minute:"2-digit"});
   }
+  function statusLabel(r){
+    return r.status==="Completed" ? ["done","Completed"] : r.status==="Cancelled" ? ["cancel","Cancelled"] : ["active", phaseText(r)];
+  }
+  function priceTag(r){ return r.service_type==="paid" ? (r.agreed_price_inr ? inr(r.agreed_price_inr) : "Paid service") : "Free"; }
   function reqRow(r){
     var c = catByName(r.problem);
     var label = statusLabel(r);
-    return '<div class="req" role="button" tabindex="0" data-id="'+r.id+'" aria-label="Open request #'+r.id+'"><div class="ci">'+ICONS[c.icon]+'</div><div class="meta"><strong>'+esc(c.name)+
-      '</strong><span>#'+r.id+' · '+esc(r.location)+' · '+ago(new Date(r.created_at).getTime())+'</span></div><span class="badge '+label[0]+'">'+esc(label[1])+'</span></div>';
+    return '<div class="req" role="button" tabindex="0" data-id="'+r.id+'" aria-label="Open request '+code(r.id)+'"><div class="ci">'+ICONS[c.icon]+'</div><div class="meta"><strong>'+esc(r.problem)+
+      '</strong><span>'+code(r.id)+' · '+esc(fmtDate(r.created_at))+' · '+esc(priceTag(r))+(r.rating ? ' · '+stars(r.rating) : '')+'</span></div><span class="badge '+label[0]+'">'+esc(label[1])+'</span></div>';
   }
-  function listHtml(emptyHtml, max){
+  // History row for helpers (opens the job details)
+  function helperHistRow(r){
+    var c = catByName(r.problem), label = statusLabel(r);
+    return '<div class="req" role="button" tabindex="0" data-hjob="'+r.id+'"><div class="ci">'+ICONS[c.icon]+'</div><div class="meta"><strong>'+esc(r.problem)+
+      '</strong><span>'+code(r.id)+' · '+esc(fmtDate(r.accepted_at || r.created_at))+' · '+esc(priceTag(r))+(r.rating ? ' · '+stars(r.rating) : '')+'</span></div><span class="badge '+label[0]+'">'+esc(label[1])+'</span></div>';
+  }
+  function listHtml(emptyHtml, max, rowFn){
     if(!requests.length){
       if(listState==="loading"){ return '<div class="empty">Loading...</div>'; }
       if(listState==="error"){
@@ -737,7 +1116,7 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
       }
       return emptyHtml;
     }
-    return (max ? requests.slice(0,max) : requests).map(reqRow).join("");
+    return (max ? requests.slice(0,max) : requests).map(rowFn || reqRow).join("");
   }
   function render(){
     var grid = $("catGrid");
@@ -750,13 +1129,15 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
       }).join("");
     }
     $("recentList").innerHTML = listHtml('<div class="empty"><strong>No requests yet</strong>When you ask for help, it will show up here.</div>', 3);
+    $("hhList").innerHTML = listHtml('<div class="empty"><strong>No jobs yet</strong>Requests you accept will appear here.</div>', 0, helperHistRow);
+    renderHelperSummary();
     $("allList").innerHTML = listHtml('<div class="empty"><strong>No requests yet</strong>Tap the orange button below if you need help on the road.</div>');
   }
 
   /* ---------- Progress tracker (5 steps) ---------- */
-  var STEP_LABELS = ["Searching","Helper Found","On The Way","Help Started","Completed"];
+  var STEP_LABELS = ["Requested","Confirmed","On the Way","Arrived","Completed"];
   function renderTracker(el, status){
-    var idx = STATUS_FLOW.indexOf(status);
+    var idx = flowIndex(status);
     el.innerHTML = STEP_LABELS.map(function(label, i){
       var cls = (status==="Completed" || i<idx) ? "done" : (i===idx ? "active" : "");
       return '<div class="st '+cls+'"><i>'+(cls==="done" ? "\u2713" : (i+1))+'</i>'+label+'</div>';
@@ -767,9 +1148,9 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
   function openDetail(id){
     detailId = id; detailStatus = null;
     go("detail");
-    $("detailTitle").textContent = "Request #"+id;
+    $("detailTitle").textContent = "Request "+code(id);
     $("detailBody").innerHTML = '<div class="empty">Loading...</div>';
-    api("/api/requests/"+id).then(function(r){ renderDetail(r); }).catch(function(err){
+    api("/api/requests/"+id).then(function(r){ renderDetail(r); hydratePhotos($("detailBody")); }).catch(function(err){
       $("detailBody").innerHTML = '<div class="empty"><strong>Couldn\'t load this request</strong>'+esc(errText(err))+
         '<br><button class="btn dark" style="margin-top:14px" data-detail-retry="'+esc(id)+'">Try again</button></div>';
     });
@@ -779,27 +1160,26 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     var c = catByName(r.problem), label = statusLabel(r);
     var active = r.status!=="Completed" && r.status!=="Cancelled";
     function row(l,v){ return '<div class="row"><span class="grow"><small>'+l+'</small>'+esc(v)+'</span></div>'; }
-    $("detailTitle").textContent = "Request #"+r.id;
+    $("detailTitle").textContent = "Request "+code(r.id);
     $("detailBody").innerHTML =
-      '<div class="summary" style="margin-top:8px"><div class="ci">'+ICONS[c.icon]+'</div><div style="flex:1"><strong>'+esc(c.name)+
+      '<div class="summary" style="margin-top:8px"><div class="ci">'+ICONS[c.icon]+'</div><div style="flex:1"><strong>'+esc(r.problem)+
       '</strong><span>Request ID: '+r.id+'</span></div><span class="badge '+label[0]+'">'+esc(label[1])+'</span></div>'+
       '<div class="menu">'+
-        row("Request ID", "#"+r.id)+
+        row("Request ID", code(r.id))+
         row("Problem", r.problem)+
         row("Description", r.description || "No description added")+
         row("Location", r.location)+
-        (hasGps(r) ? '<div class="row"><span class="grow"><small>GPS location</small>'+Number(r.latitude).toFixed(5)+', '+Number(r.longitude).toFixed(5)+
-          ' · <a href="'+mapLink(r.latitude, r.longitude)+'" target="_blank" rel="noopener noreferrer" style="color:var(--signal-dark);font-weight:700">View on map</a></span></div>' : "")+
+        (hasGps(r) ? '<div class="row"><span class="grow"><small>Map</small>'+
+          '<a href="'+gmapLink(r.latitude, r.longitude)+'" target="_blank" rel="noopener noreferrer" style="color:var(--signal-dark);font-weight:700">Open in Google Maps</a></span></div>' : "")+
+        row("Service", svcLabel(r.service_type))+
+        (r.service_type==="paid" && r.agreed_price_inr ? row("Agreed price", inr(r.agreed_price_inr)) : "")+
         row("Urgency", r.urgency)+
-        row("Status", r.status)+
-        (r.helper_name ? row("Helper", r.helper_name)+row("Helper phone", r.helper_phone || "-")+row("Helper vehicle", r.helper_vehicle || "-") : "")+
-        row("Created", new Date(r.created_at).toLocaleString())+
-      '</div>'+
-      '<div class="section-title" style="padding-top:22px"><h2>Update status</h2></div>'+
-      '<div class="chips" style="padding:0 20px">'+STATUS_FLOW.map(function(s){
-        return '<button type="button" class="chip" data-status="'+s+'" aria-pressed="'+(s===r.status)+'"'+((active && STATUS_FLOW.indexOf(s) >= STATUS_FLOW.indexOf(r.status)) ? '' : ' disabled')+'>'+s+'</button>';
-      }).join("")+'</div>'+
-      '<p id="detailMsg" style="padding:10px 22px 0;font-size:13px;color:var(--muted);min-height:22px">'+esc(msg||"Normally the helper updates this. Tap a status to send it to the server.")+'</p>'+
+        row("Status", phaseText(r))+
+        (r.helper_name ? row("Helper", r.helper_name)+(r.helper_phone ? row("Helper phone", r.helper_phone) : "")+row("Helper vehicle", r.helper_vehicle || "-") : "")+
+        row("Created", fmtDate(r.created_at))+
+        (r.completed_at ? row("Completed", fmtDate(r.completed_at)) : "")+
+      '</div>'+(r.has_photo ? '<div style="padding:0 20px"><img class="photo-thumb" data-photo-id="'+r.id+'" alt="Photo you attached"></div>' : '')+paymentPanelHtml(r, "user")+ratingHtml(r)+
+      '<p id="detailMsg" style="padding:10px 22px 0;font-size:13px;color:var(--muted);min-height:22px">'+esc(msg||(active ? "Your helper updates the progress. You can cancel while the job is open." : ""))+'</p>'+
       (active ? '<div class="sticky-cta" style="margin-top:12px;display:grid;gap:8px"><button class="btn primary" data-action="track">Track live</button>'+
         '<button class="btn text" data-action="cancel">Cancel request</button></div>' : '');
   }
@@ -818,6 +1198,8 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     });
   }
   $("detailBody").addEventListener("click", function(e){
+    var pay = e.target.closest("[data-pay]");
+    if(pay){ doPaymentReport(pay.getAttribute("data-pay"), pay); return; }
     var s = e.target.closest("[data-status]");
     if(s){ detailChange(s.getAttribute("data-status")); return; }
     if(e.target.closest("[data-action=cancel]")){ detailChange("Cancelled"); return; }
@@ -842,8 +1224,20 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
   });
 
   /* ---------- Request form ---------- */
+  var SVC_NOTES = {
+    free: "Free community help never asks for payment. HelpHub itself is free to use.",
+    paid: "Helpers will propose a price. You approve it before anything is confirmed, and you can reject it and choose another helper at no cost. You pay the helper directly (cash or UPI). HelpHub does not process or verify payments."
+  };
+  function setSvc(v, byUser){
+    form.svc = v; if(byUser){ form.svcTouched = true; }
+    var btns = $("svcSeg").querySelectorAll("button");
+    for(var i=0;i<btns.length;i++){ btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-svc")===v ? "true":"false"); }
+    $("svcNote").textContent = SVC_NOTES[v];
+  }
+  $("svcSeg").addEventListener("click", function(e){ var b = e.target.closest("button"); if(b){ setSvc(b.getAttribute("data-svc"), true); } });
   function setCat(id){
     form.cat = id;
+    if(id && cat(id).paid && !form.svcTouched){ setSvc("paid"); }          // plumbing / electrical / repair are usually paid work
     var chips = document.querySelectorAll("#catChips .chip");
     for(var i=0;i<chips.length;i++){ chips[i].setAttribute("aria-pressed", chips[i].getAttribute("data-cat")===id ? "true":"false"); }
     $("catChips").classList.remove("err"); $("errCat").classList.remove("show");
@@ -871,19 +1265,20 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
 
   // ----- "Use My Current Location" (browser Geolocation API) -----
   var GPS_TEXT = "My current location (GPS)";
+  var autoLoc = "";                 // the last address we filled in by ourselves
   function geoMsg(kind, html){
     var box = $("geoBox");
     box.className = "geobox show "+kind;
     box.innerHTML = html;
   }
   function geoHide(){ $("geoBox").className = "geobox"; $("geoBox").innerHTML = ""; }
-  function showGeoOk(){
-    geoMsg("ok", '<strong>Location detected</strong><span class="coords">Latitude: '+form.lat.toFixed(5)+'<br>Longitude: '+form.lng.toFixed(5)+
-      '</span><button type="button" data-geo-clear>Remove location</button>');
+  // Coordinates stay inside form.lat / form.lng (the server needs them for maps); people only see the address.
+  function showGeoOk(address){
+    geoMsg("ok", '<strong>Location detected</strong><span class="geoaddr">'+esc(address)+'</span>'+
+      '<button type="button" data-geo-clear>Remove location</button>');
   }
   function geoErrorText(err){
-    var hint = (location.protocol==="file:") ? " (Tip: open HelpHub at http://127.0.0.1:5000 for the most reliable results.)" : "";
-    if(err.code === 1){ return "Location permission was denied. No problem - type where you are in the box above and send your request as usual." + hint; }
+    if(err.code === 1){ return "Location permission is required to find nearby help. You can also type where you are in the box above."; }
     if(err.code === 2){ return "Your location is unavailable right now. Check that GPS or Wi-Fi is on, or type where you are above."; }
     if(err.code === 3){ return "Finding your location took too long. Try again, or type where you are above."; }
     return "We couldn't get your location. Please type where you are above.";
@@ -893,36 +1288,111 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     if(!navigator.geolocation){
       geoMsg("err", "This browser doesn't support location sharing. Please type where you are above."); return;
     }
-    btn.disabled = true; geoMsg("info", "Detecting your location...");
+    btn.disabled = true; geoMsg("info", "Getting your location...");
     navigator.geolocation.getCurrentPosition(function(pos){
       form.lat = pos.coords.latitude; form.lng = pos.coords.longitude;
-      if(!$("loc").value.trim()){ $("loc").value = GPS_TEXT; }          // the typed address stays editable
       $("loc").classList.remove("err"); $("errLoc").classList.remove("show");
-      showGeoOk(); btn.disabled = false;
+      // coordinates -> readable address (our server asks OpenStreetMap Nominatim)
+      api("/api/geocode/reverse?lat="+encodeURIComponent(form.lat)+"&lng="+encodeURIComponent(form.lng)).then(function(res){
+        var cur = $("loc").value.trim();
+        if(!cur || cur === autoLoc || cur === GPS_TEXT){ $("loc").value = res.address; }    // never overwrite what the user typed
+        autoLoc = res.address;
+        showGeoOk(res.address);
+      }).catch(function(err){
+        if(!$("loc").value.trim()){ $("loc").value = GPS_TEXT; }
+        var why = (err instanceof TypeError) ? errText(err) : "Unable to determine your location name. Please try again.";
+        geoMsg("err", esc(why) + " Your position is still attached, or you can type your address above.");
+      }).then(function(){ btn.disabled = false; });
     }, function(err){
       form.lat = null; form.lng = null;
-      geoMsg("err", geoErrorText(err)); btn.disabled = false;
+      geoMsg("err", esc(geoErrorText(err))); btn.disabled = false;
     }, {enableHighAccuracy:true, timeout:12000, maximumAge:60000});
   });
   $("geoBox").addEventListener("click", function(e){
     if(e.target.closest("[data-geo-clear]")){
       form.lat = null; form.lng = null; geoHide();
-      if($("loc").value.trim()===GPS_TEXT){ $("loc").value = ""; }
+      if($("loc").value.trim()===GPS_TEXT || $("loc").value.trim()===autoLoc){ $("loc").value = ""; }
+      autoLoc = "";
     }
   });
 
-  $("photo").addEventListener("change", function(){
-    var f = this.files && this.files[0];
+  // ----- Photo: "Take Photo" (camera) or "Choose from Gallery", then preview -> Retake / Use Photo -----
+  // <input type="file" accept="image/*" capture="environment"> makes phones open the CAMERA directly.
+  // Without "capture" the phone shows its normal picker (gallery/files). Desktops ignore "capture".
+  var photoSource = "camera";      // which input produced the preview (so Retake opens the same one)
+  var photoPending = null;         // compressed photo that is previewed but not confirmed yet
+  var MAX_PHOTO_CHARS = 480000;    // the server accepts up to 560,000
+
+  function photoMessage(text){
+    var m = $("photoMsg"); m.textContent = text || ""; m.classList.toggle("show", !!text);
+  }
+  // Shrink to max 1280px and re-save as JPEG so uploads are small and always valid.
+  function compressImage(file, maxDim, maxChars){
+    maxDim = maxDim || 1280; maxChars = maxChars || MAX_PHOTO_CHARS;
+    return new Promise(function(resolve, reject){
+      if(file.size > 15*1024*1024){ reject(new Error("That photo is too large. Please choose a smaller one.")); return; }
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function(){
+        URL.revokeObjectURL(url);
+        var scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        var q = 0.8, data = canvas.toDataURL("image/jpeg", q);
+        while(data.length > maxChars && q > 0.35){ q -= 0.1; data = canvas.toDataURL("image/jpeg", q); }
+        if(data.length > maxChars){ reject(new Error("That photo is too large. Please retake it.")); return; }
+        resolve(data);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("This photo couldn't be read. Please try another one.")); };
+      img.src = url;
+    });
+  }
+  function showPhotoStep(step){      // "choose" | "preview" | "added"
+    $("photoActions").style.display = (step==="choose") ? "" : "none";
+    $("preview").classList.toggle("show", step==="preview");
+    $("previewActions").classList.toggle("show", step==="preview");
+    $("photoOk").classList.toggle("show", step==="added");
+  }
+  function onPhotoPicked(input, source){
+    var f = input.files && input.files[0];
     if(!f) return;
-    if(f.size > 8*1024*1024){ toast("That photo is too large. Choose one under 8 MB."); this.value=""; return; }
-    var rd = new FileReader();
-    rd.onload = function(){ $("previewImg").src = rd.result; $("preview").classList.add("show"); $("uploadBox").style.display="none"; form.photo = true; };
-    rd.readAsDataURL(f);
+    photoMessage("");
+    photoSource = source;
+    compressImage(f).then(function(data){
+      photoPending = data;
+      $("previewImg").src = data;
+      showPhotoStep("preview");
+    }).catch(function(err){ photoMessage(err.message); }).then(function(){ input.value = ""; });
+  }
+  $("photoCamera").addEventListener("change", function(){ onPhotoPicked(this, "camera"); });
+  $("photoGallery").addEventListener("change", function(){ onPhotoPicked(this, "gallery"); });
+  $("btnRetake").addEventListener("click", function(){
+    photoPending = null; $("previewImg").removeAttribute("src"); photoMessage("");
+    showPhotoStep("choose");
+    (photoSource === "gallery" ? $("photoGallery") : $("photoCamera")).click();      // reopen camera (or gallery)
   });
-  $("rmPhoto").addEventListener("click", function(){
-    $("photo").value=""; $("previewImg").removeAttribute("src"); $("preview").classList.remove("show");
-    $("uploadBox").style.display="flex"; form.photo=null;
+  $("btnUsePhoto").addEventListener("click", function(){
+    if(!photoPending){ return; }
+    form.photo = photoPending; photoPending = null;
+    $("photoThumb").src = form.photo;
+    showPhotoStep("added");
   });
+  function clearPhoto(){
+    form.photo = null; photoPending = null; photoMessage("");
+    $("previewImg").removeAttribute("src"); $("photoThumb").removeAttribute("src");
+    $("photoCamera").value = ""; $("photoGallery").value = "";
+    showPhotoStep("choose");
+  }
+  $("rmPhoto").addEventListener("click", clearPhoto);
+  // Show a stored photo (fetched with the login token, so only the right people can see it)
+  function hydratePhotos(container){
+    var imgs = container.querySelectorAll("img[data-photo-id]");
+    Array.prototype.forEach.call(imgs, function(img){
+      api("/api/requests/"+img.getAttribute("data-photo-id")+"/photo").then(function(res){ img.src = res.photo; })
+        .catch(function(){ img.style.display = "none"; });
+    });
+  }
   $("loc").addEventListener("input", function(){ this.classList.remove("err"); $("errLoc").classList.remove("show"); });
   $("name").addEventListener("input", function(){ this.classList.remove("err"); $("errName").classList.remove("show"); });
   $("phone").addEventListener("input", function(){ this.classList.remove("err"); $("errPhone").classList.remove("show"); });
@@ -939,24 +1409,24 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     if(!name){ $("name").classList.add("err"); $("errName").classList.add("show"); ok=false; }
     var phone = $("phone").value.trim();
     if(phone.replace(/\D/g,"").length < 10){ $("phone").classList.add("err"); $("errPhone").classList.add("show"); ok=false; }
-    if(!ok){ toast("Fill in the highlighted fields."); return; }
+    if(photoPending){ photoMessage("Tap Use Photo to attach it, or Retake."); ok = false; }
+    if(!ok){ toast(photoPending ? "Confirm or retake your photo first." : "Fill in the highlighted fields."); return; }
 
     var submitBtn = this.querySelector("button[type=submit]");
     submitBtn.disabled = true; submitBtn.textContent = "Creating request...";
     $("errSubmit").classList.remove("show");
     var payload = {
       name:name, phone:phone, problem:cat(form.cat).name,
-      description:$("desc").value.trim(), location:loc, urgency:form.urgency
+      description:$("desc").value.trim(), location:loc, urgency:form.urgency, serviceType:form.svc
     };
     if(form.lat !== null && form.lng !== null){ payload.latitude = form.lat; payload.longitude = form.lng; }
+    if(form.photo){ payload.photo = form.photo; }
     api("/api/requests", "POST", payload).then(function(created){
-      saveToken(created.id, created.access_token);   // secret that lets only YOU see your GPS position
-      delete created.access_token;
       saveContact(name, phone);
       current = created; lastStatus = created.status;
       storeId(created.id);                       // remember the ID so a refresh can reopen it
       requests.unshift(created);
-      toast("Request #"+created.id+" created");
+      toast("Request "+code(created.id)+" created");
       showFinding(created);
       startPolling();
     }).catch(function(err){
@@ -968,10 +1438,10 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
   });
 
   function resetForm(){
-    $("reqForm").reset(); form.cat=null; form.urgency="Soon"; form.photo=null; form.lat=null; form.lng=null; geoHide();
+    $("reqForm").reset(); form.cat=null; form.urgency="Soon"; form.photo=null; form.lat=null; form.lng=null; form.svcTouched=false; setSvc("free"); geoHide();
     setCat(null);
     fillContact();
-    $("rmPhoto").click();
+    clearPhoto();
     $("errSubmit").classList.remove("show");
     var segs = $("urgSeg").querySelectorAll("button");
     for(var i=0;i<segs.length;i++){ segs[i].setAttribute("aria-pressed", segs[i].getAttribute("data-u")==="Soon" ? "true":"false"); }
@@ -1006,12 +1476,12 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     if(current && String(current.id)===String(r.id) && !hasGps(r) && hasGps(current)){ r.latitude = current.latitude; r.longitude = current.longitude; }
     current = r;
     var live = (currentScreen==="finding" || currentScreen==="track");
-    if(lastStatus && lastStatus!==r.status && r.status!=="Cancelled"){ toast("Status updated: "+r.status); }
+    if(lastStatus && lastStatus!==r.status && r.status!=="Cancelled"){ toast("Status updated: "+phaseText(r)); }
     lastStatus = r.status;
 
     if(r.status==="Cancelled"){
       stopPolling(); storeId(null); current = null;
-      if(live){ resetForm(); go("home"); toast("Request #"+r.id+" was cancelled"); }
+      if(live){ resetForm(); go("home"); toast("Request "+code(r.id)+" was cancelled"); }
       return;
     }
     if(r.status==="Completed"){ stopPolling(); storeId(null); }
@@ -1019,7 +1489,12 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
 
     if(r.status==="Searching for help"){
       if(currentScreen!=="finding"){ showFinding(r); }
-      $("findStatus").textContent = "Request #"+r.id+" is live. Waiting for a helper to accept.";
+      var n = r.offer_count || 0;
+      $("findStatus").textContent = r.phase==="Price Proposed" ? "A price was proposed. Review it below. Nothing is confirmed until you accept."
+        : n > 0 ? n + (n===1 ? " helper is" : " helpers are") + " interested. Compare them below and choose."
+        : "Request "+code(r.id)+" is live. Waiting for helpers to show interest.";
+      $("findSummary").querySelector("span").innerHTML = $("findSummary").querySelector("span").innerHTML.replace(/Status: [^<]*/, "Status: " + esc(phaseText(r)));
+      refreshOffers(r);
     } else {
       if(currentScreen!=="track"){ go("track"); }
       renderTrack(r);
@@ -1029,11 +1504,13 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
   /* ---------- Finding help ---------- */
   function showFinding(r){
     var c = catByName(r.problem);
-    $("findSummary").innerHTML = '<div class="ci">'+ICONS[c.icon]+'</div><div><strong>'+esc(c.name)+' · '+esc(r.urgency)+
-      '</strong><span>Request #'+r.id+' · '+esc(r.location)+(hasGps(r) ? ' · GPS attached' : '')+'</span></div>';
+    $("findSummary").innerHTML = '<div class="ci">'+ICONS[c.icon]+'</div><div><strong>'+esc(r.problem)+' · '+esc(r.urgency)+
+      '</strong><span>Request ID: '+code(r.id)+'<br>Status: '+esc(phaseText(r))+'<br>'+esc(svcLabel(r.service_type))+'<br>'+esc(r.location)+(hasGps(r) ? ' · GPS attached' : '')+'</span></div>';
     $("findStatus").textContent = "Finding help...";
     $("findStatus").style.color = "";
     renderTracker($("trackerFind"), "Searching for help");
+    offersKey = ""; $("offersWrap").style.display = "none"; $("offersList").innerHTML = "";
+    setTimeout(function(){ if(current && current.id===r.id && currentScreen==="finding"){ refreshOffers(current); } }, 800);
     var cb = $("btnCancelFind"); cb.disabled = false; cb.textContent = "Cancel request";
     go("finding");
   }
@@ -1051,36 +1528,157 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
   /* ---------- Tracking (everything shown here comes from the server's status) ---------- */
   function renderTrack(r){
     var t = TRACK[r.status] || TRACK["Helper Found"];
-    var step = STATUS_FLOW.indexOf(r.status) + 1;
+    var step = flowIndex(r.status) + 1;
     var done = r.status==="Completed";
+    var arrived = (r.status==="Arrived" || r.status==="Help Started");
     $("trackTitle").textContent = t.title;
     renderTracker($("trackerTrack"), r.status);
     renderTrackInfo(r);
-    $("etaBig").textContent = r.status;
-    $("etaSmall").textContent = "Request #"+r.id+" · live from HelpHub server";
+    $("etaBig").textContent = phaseText(r);
+    $("etaSmall").textContent = "Request "+code(r.id)+" · live from HelpHub server";
     $("etaState").textContent = done ? "Done" : "Step "+step+" of 5";
-    $("etaState").classList.toggle("arrived", done || r.status==="Help Started");
-    $("routeFill").style.width = (t.pct*100)+"%";
-    $("van").style.left = (34 + t.pct*(document.querySelector(".map").clientWidth-34-100))+"px";
-    // Real helper details (saved by the backend when a helper accepts)
-    $("hName").textContent = r.helper_name || "HelpHub helper";
-    $("hVeh").textContent = r.helper_vehicle || "Waiting for a helper to be assigned";
-    $("hAvatar").textContent = r.helper_name ? initials(r.helper_name) : "HH";
-    $("btnCall").href = r.helper_phone ? "tel:"+r.helper_phone : "tel:112";
-    $("callTxt").textContent = r.helper_phone ? "Call helper" : "Call 112";
+    $("etaState").classList.toggle("arrived", done || arrived);
+    // helper card: basic facts from the request, the verified phone / photo / rating come from the contact endpoint
+    if(!contactFor(r)){
+      $("hName").textContent = r.helper_name || "HelpHub helper";
+      $("hVeh").textContent = r.helper_vehicle || "Waiting for a helper to be assigned";
+      $("hAvatar").textContent = r.helper_name ? initials(r.helper_name) : "HH";
+      $("hRating").textContent = ""; $("hPhone").textContent = "";
+      $("btnCall").href = "tel:112"; $("callTxt").textContent = "Call 112";
+    }
+    ensureContact(r);
+    refreshLive(r);
+    renderPriceBox(r);
+    updateMsgBadge(r);
     var rb = $("btnResolved");
-    rb.style.display = (r.status==="Help Started" || done) ? "flex" : "none";
+    rb.style.display = (arrived || done) ? "flex" : "none";
     rb.textContent = done ? "Back to home" : "Problem solved";
     var cb = $("btnCancelTrack");
-    cb.style.display = (r.status==="Help Started" || done) ? "none" : "block";
+    cb.style.display = (arrived || done) ? "none" : "block";
     cb.textContent = "Cancel request"; cb.disabled = false;
+  }
+
+  /* ---------- Helper contact card: GET /api/requests/<id>/contact (only for the two people on the request) ---------- */
+  var contactCache = {}, contactLoading = null;
+  function contactKey(r){ return r.helper_id ? r.id + ":" + r.helper_id : null; }
+  function contactFor(r){ var k = contactKey(r); return k ? contactCache[k] : null; }
+  function setAvatar(el, photo, name){
+    el.innerHTML = "";
+    if(photo){ var img = document.createElement("img"); img.src = photo; img.alt = name ? "Photo of " + name : "Profile photo"; el.appendChild(img); }
+    else { el.textContent = name ? initials(name) : "HH"; }
+  }
+  function paintContact(c, r){
+    $("hName").textContent = c.name;
+    $("hVeh").textContent = c.vehicle || r.helper_vehicle || "";
+    setAvatar($("hAvatar"), c.photo, c.name);
+    $("hRating").textContent = (c.rating && c.rating.count > 0)
+      ? "\u2605 " + c.rating.average.toFixed(1) + " / 5 \u00b7 " + c.rating.count + " review" + (c.rating.count === 1 ? "" : "s")
+      : "New helper \u2014 no ratings yet";
+    $("hPhone").textContent = fmtPhone(c.phone) + (c.phoneVerified ? "  \u2713 verified" : "");
+    $("btnCall").href = "tel:" + c.phone;
+    $("callTxt").textContent = "Call " + c.name.split(" ")[0];
+  }
+  function ensureContact(r){
+    var key = contactKey(r);
+    if(!key || ACCEPTED_STATUSES.indexOf(r.status) < 0){ return; }
+    if(contactCache[key]){ paintContact(contactCache[key], r); return; }
+    if(contactLoading === key){ return; }
+    contactLoading = key;
+    api("/api/requests/"+r.id+"/contact").then(function(c){
+      contactCache[key] = c;
+      if(current && contactKey(current) === key){ paintContact(c, current); }
+    }).catch(function(err){
+      $("hPhone").textContent = "Contact details unavailable: " + errText(err);
+    }).then(function(){ contactLoading = null; });
+  }
+
+  /* ---------- Live helper location: GET /api/requests/<id>/helper-location ---------- */
+  var liveMap = null, liveLayer = null, liveFor = null, liveMoved = false;
+  function ageText(sec){
+    if(sec < 10){ return "just now"; }
+    if(sec < 60){ return sec + " seconds ago"; }
+    var m = Math.round(sec / 60); return m + " minute" + (m === 1 ? "" : "s") + " ago";
+  }
+  function pinIcon(cls, label){ return L.divIcon({className:"hh-pin " + cls, html:"<span>"+esc(label)+"</span>", iconSize:[70,28], iconAnchor:[35,28]}); }
+  // Draw the two pins. (Leaflet + OpenStreetMap tiles; no API key.)
+  function drawMap(d, r){
+    var holder = $("liveMap");
+    if(!window.L){ holder.style.display = "none"; return false; }        // library blocked / offline: text + Google Maps link instead
+    holder.style.display = "block";
+    if(!liveMap){
+      liveMap = L.map(holder, {zoomControl:true});
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"&copy; OpenStreetMap contributors"}).addTo(liveMap);
+      liveLayer = L.layerGroup().addTo(liveMap);
+      liveMap.on("dragstart zoomstart", function(){ liveMoved = true; });
+    }
+    if(liveFor !== r.id){ liveFor = r.id; liveMoved = false; liveLayer.clearLayers(); }
+    liveLayer.clearLayers();
+    var pts = [[d.helper.latitude, d.helper.longitude]];
+    L.marker(pts[0], {icon:pinIcon("hh-helper", "Helper")}).addTo(liveLayer);
+    if(d.requester){
+      var you = [d.requester.latitude, d.requester.longitude];
+      pts.push(you);
+      L.marker(you, {icon:pinIcon("hh-you", "You")}).addTo(liveLayer);
+    }
+    liveMap.invalidateSize();
+    if(!liveMoved){
+      if(pts.length > 1){ liveMap.fitBounds(pts, {padding:[40,40], maxZoom:16}); } else { liveMap.setView(pts[0], 15); }
+    }
+    return true;
+  }
+  function drawLive(d, r){
+    var badge = $("liveBadge"), info = $("liveInfo"), lines = [];
+    if(!d.sharing || !d.helper){
+      $("liveMap").style.display = "none";
+      badge.textContent = "Not sharing"; badge.className = "badge cancel";
+      var arrivedNow = (r.status === "Arrived" || r.status === "Help Started");
+      info.innerHTML = '<span class="big">' + (arrivedNow ? "Your helper has arrived." : "Live location is not being shared.") + '</span>' +
+        (arrivedNow ? '' : '<small>Your helper chooses whether to share their location. You will see it here as soon as they start. You can still call them.</small>');
+      return;
+    }
+    var stale = d.helper.ageSeconds > 120;
+    badge.textContent = stale ? "Out of date" : "Live"; badge.className = "badge " + (stale ? "active" : "done");
+    var mapped = drawMap(d, r);
+    // 1) ETA - from the routing service only; never worked out from the straight-line distance
+    if(d.eta && d.eta.available){
+      lines.push('<span class="big">Helper is approximately ' + d.eta.minutes + (d.eta.minutes === 1 ? ' minute' : ' minutes') + ' away.</span>' +
+                 '<small>' + esc(d.eta.basis) + '</small>');
+    } else {
+      lines.push('<span class="big">' + ((r.status === "Arrived" || r.status === "Help Started") ? 'Your helper has arrived.' : 'ETA unavailable') + '</span>' +
+                 ((r.status === "Arrived" || r.status === "Help Started") ? '' : '<small>' + esc((d.eta && d.eta.reason) || "No route information right now.") + '</small>'));
+    }
+    // 2) where the helper is + straight-line distance (labelled as such)
+    lines.push('<span><b>Helper is near:</b> ' + esc(d.helper.address || "Location name unavailable") + '</span>');
+    lines.push(d.distanceKm !== null && d.distanceKm !== undefined
+      ? '<span><b>Distance:</b> about ' + d.distanceKm + ' km (straight line, not the road distance)</span>'
+      : '<span><b>Distance:</b> unavailable (your exact location was not shared)</span>');
+    lines.push('<small>Last updated ' + esc(ageText(d.helper.ageSeconds)) + '</small>');
+    if(stale){ lines.push('<small class="warn">The helper\'s location has not updated for a while, so it may be out of date.</small>'); }
+    if(!mapped){
+      lines.push('<a href="' + gmapLink(d.helper.latitude, d.helper.longitude) + '" target="_blank" rel="noopener noreferrer" style="color:var(--signal-dark);font-weight:700">The map could not load. Open the helper location in Google Maps</a>');
+    }
+    info.innerHTML = lines.join("");
+  }
+  var liveBusy = false;
+  function refreshLive(r){
+    var card = $("liveCard");
+    if(ACCEPTED_STATUSES.indexOf(r.status) < 0){ card.style.display = "none"; return; }      // not accepted yet / finished: nothing is shown
+    card.style.display = "block";
+    if(liveBusy){ return; }
+    liveBusy = true;
+    api("/api/requests/"+r.id+"/helper-location").then(function(d){
+      if(current && current.id === r.id){ drawLive(d, current); }
+    }).catch(function(err){
+      $("liveInfo").innerHTML = '<span class="err">Couldn\'t load the helper\'s location. ' + esc(errText(err)) + '</span>';
+    }).then(function(){ liveBusy = false; });
   }
   function helperStatusText(r){
     var n = r.helper_name || "Your helper";
     if(r.status==="Searching for help"){ return "Waiting for a helper to accept"; }
     if(r.status==="Helper Found"){ return n+" accepted your request"; }
     if(r.status==="On The Way"){ return n+" is on the way"; }
-    if(r.status==="Help Started"){ return n+" has started helping"; }
+    if(r.status==="Arrived"){ return n+" has arrived"; }
+    if(r.status==="Help Started"){ return n+" is helping you"; }
     if(r.status==="Completed"){ return n+" completed the job"; }
     return "-";
   }
@@ -1088,13 +1686,58 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     function row(label, html){ return '<div class="row"><span class="grow"><small>'+label+'</small>'+html+'</span></div>'; }
     var loc = esc(r.location);
     if(hasGps(r)){
-      loc += '<br><span style="font-weight:500;font-size:13px;color:var(--muted)">Lat '+Number(r.latitude).toFixed(5)+', Lng '+Number(r.longitude).toFixed(5)+
-        ' · <a href="'+mapLink(r.latitude, r.longitude)+'" target="_blank" rel="noopener noreferrer" style="color:var(--signal-dark);font-weight:700">View on map</a></span>';
+      loc += mapEmbed(r.latitude, r.longitude)+gmapBtn(r.latitude, r.longitude);
     } else if(r.has_location){
-      loc += '<br><span style="font-weight:500;font-size:13px;color:var(--muted)">GPS position was shared but is only visible on the device that made the request.</span>';
+      loc += '<span class="coordline">GPS position was shared but is hidden on this device.</span>';
     }
-    $("trackInfo").innerHTML = row("Your location", loc)+row("Request status", esc(r.status))+row("Helper status", esc(helperStatusText(r)));
+    $("trackInfo").innerHTML = row("Your location", loc)+row("Request status", esc(statusText(r.status)))+row("Helper status", esc(helperStatusText(r)));
+    // rating card (only once the job is completed); don't redraw while the user is typing
+    var key = r.id+":"+r.status+":"+(r.rating||0), box = $("ratingBox");
+    if(box.getAttribute("data-key") !== key){ box.innerHTML = ratingHtml(r); box.setAttribute("data-key", key); }
   }
+
+  /* ---------- Rating (after Completed): PUT /api/requests/<id>/rating ---------- */
+  function ratingHtml(r){
+    if(r.status!=="Completed" || !r.helper_name){ return ""; }
+    if(r.rating){
+      return '<div class="rate-card"><strong>Your rating for '+esc(r.helper_name)+'</strong><span class="stars-line">'+stars(r.rating)+'</span>'+
+        (r.feedback ? '<p>&ldquo;'+esc(r.feedback)+'&rdquo;</p>' : '')+'</div>';
+    }
+    return '<div class="rate-card" data-rate-for="'+r.id+'" data-value="0"><strong>Rate your helper</strong><p>How was '+esc(r.helper_name)+'?</p>'+
+      '<div class="star-row" role="group" aria-label="Rating">'+[1,2,3,4,5].map(function(n){
+        return '<button type="button" class="star" data-star="'+n+'" aria-label="'+n+' star'+(n>1?'s':'')+'">\u2605</button>';
+      }).join("")+'</div>'+
+      '<textarea class="textarea" maxlength="200" rows="2" placeholder="Optional short feedback" style="min-height:64px"></textarea>'+
+      '<button type="button" class="btn dark" data-rate-submit>Submit rating</button><div class="errmsg" role="alert"></div></div>';
+  }
+  function submitRating(card, btn){
+    var v = Number(card.getAttribute("data-value")), id = card.getAttribute("data-rate-for"), err = card.querySelector(".errmsg");
+    if(!v){ err.textContent = "Tap a star to choose your rating."; err.classList.add("show"); return; }
+    err.classList.remove("show");
+    btn.disabled = true; btn.textContent = "Sending...";
+    api("/api/requests/"+id+"/rating", "PUT", {rating:v, feedback:card.querySelector("textarea").value.trim()}).then(function(r){
+      syncList(r);
+      if(current && String(current.id)===String(r.id)){ current = r; }
+      var holder = document.createElement("div"); holder.innerHTML = ratingHtml(r);
+      card.parentNode.replaceChild(holder.firstChild, card);
+      render(); toast("Thanks for rating "+r.helper_name+"!");
+    }).catch(function(e){
+      btn.disabled = false; btn.textContent = "Submit rating";
+      err.textContent = errText(e); err.classList.add("show");
+    });
+  }
+  document.addEventListener("click", function(e){
+    var st = e.target.closest("[data-star]");
+    if(st){
+      var card = st.closest(".rate-card"), v = Number(st.getAttribute("data-star"));
+      card.setAttribute("data-value", v);
+      var all = card.querySelectorAll(".star");
+      for(var i=0;i<all.length;i++){ all[i].classList.toggle("on", i < v); }
+      return;
+    }
+    var sub = e.target.closest("[data-rate-submit]");
+    if(sub){ submitRating(sub.closest(".rate-card"), sub); }
+  });
   function resumeTracking(r){
     current = r; lastStatus = r.status; storeId(r.id);
     if(r.status==="Searching for help"){ showFinding(r); } else { go("track"); renderTrack(r); }
@@ -1115,8 +1758,6 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
       toast(errText(err));
     });
   });
-  $("btnMsg").addEventListener("click", function(){ toast("Messaging opens once the helper is connected"); });
-  $("btnBell").addEventListener("click", function(){ toast("You're all caught up"); });
 
   /* ---------- Profile ---------- */
   ["swLoc","swNote"].forEach(function(id){
@@ -1128,14 +1769,12 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     if(confirm("Clear all request history?")){
       api("/api/requests", "DELETE").then(function(){
         stopPolling(); storeId(null); current = null; requests = []; listState = "ok"; render(); toast("History cleared");
-        try{ localStorage.removeItem(TOKENS_KEY); }catch(e){}
       }).catch(function(err){ toast(errText(err)); });
     }
   });
 
   /* ---------- Helper Dashboard ---------- */
   var HELPER_KEY = "helphub.helperProfile";
-  var DEFAULT_HELPER = {name:"Rajesh Kumar", phone:"9876500001", vehicleType:"Mobile repair van", vehicleNumber:"UP14 AB 2041"};
   var openRequests = [], openState = "loading", openErr = "", openJson = "";
   var myJobs = [], mineJson = "";
   var helperTimer = null, accepting = false;
@@ -1150,13 +1789,26 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
   function phoneOk(p){ return String(p||"").replace(/\D/g,"").length >= 10; }
   // Demo helper profile (no login yet) - kept only in this browser's localStorage.
   function getHelper(){
-    try{ var h = JSON.parse(localStorage.getItem(HELPER_KEY)||"null"); if(h && h.name){ return h; } }catch(e){}
-    return {name:DEFAULT_HELPER.name, phone:DEFAULT_HELPER.phone, vehicleType:DEFAULT_HELPER.vehicleType, vehicleNumber:DEFAULT_HELPER.vehicleNumber};
+    var h = null;
+    try{ h = JSON.parse(localStorage.getItem(uk(HELPER_KEY))||"null"); }catch(e){}
+    h = h || {phone:accountPhone10(), vehicleType:"Bike mechanic", vehicleNumber:""};
+    h.name = session ? session.user.fullName : "";      // the name always comes from the account
+    return h;
   }
   function vehicleText(h){ return [h.vehicleType, h.vehicleNumber].filter(Boolean).join(" · "); }
+  function renderHelperSummary(){
+    var box = $("hhSummary");
+    if(!session || session.user.role !== "helper"){ return; }
+    var done = requests.filter(function(r){ return r.status==="Completed"; }).length;
+    var rated = requests.filter(function(r){ return r.rating; });
+    var avg = rated.length ? (rated.reduce(function(t,r){ return t + r.rating; }, 0) / rated.length) : 0;
+    box.style.display = requests.length ? "flex" : "none";
+    box.innerHTML = '<div style="flex:1"><strong>'+done+' completed job'+(done===1?'':'s')+'</strong><span>'+
+      (rated.length ? 'Average rating '+avg.toFixed(1)+' / 5 from '+rated.length+' rating'+(rated.length===1?'':'s') : 'No ratings yet')+'</span></div>';
+  }
   function renderHelperCard(){
     var h = getHelper();
-    $("hpAvatar").textContent = initials(h.name);
+    setAvatar($("hpAvatar"), myAvatar, h.name);
     $("hpName").textContent = h.name;
     $("hpVeh").textContent = vehicleText(h) || "No vehicle added";
     $("hpPhone").textContent = h.phone ? "Phone: "+h.phone : "No phone added";
@@ -1166,6 +1818,7 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     $("hfName").value = h.name||""; $("hfPhone").value = h.phone||"";
     $("hfType").value = h.vehicleType || "Other"; $("hfNumber").value = h.vehicleNumber||"";
     $("hfName").classList.remove("err"); $("hfPhone").classList.remove("err");
+    if(session){ $("hfAccount").textContent = "Signed in as " + fmtPhone(session.user.phoneNumber) + " (Helper account). Phone and vehicle are saved on this device."; }
   }
   $("helperForm").addEventListener("submit", function(e){
     e.preventDefault();
@@ -1173,22 +1826,28 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     $("hfName").classList.toggle("err", !name);
     $("hfPhone").classList.toggle("err", !phoneOk(phone));
     if(!name || !phoneOk(phone)){ toast("Enter your name and a valid phone number."); return; }
-    try{ localStorage.setItem(HELPER_KEY, JSON.stringify({name:name, phone:phone, vehicleType:$("hfType").value, vehicleNumber:$("hfNumber").value.trim()})); }catch(err){}
+    try{ localStorage.setItem(uk(HELPER_KEY), JSON.stringify({name:name, phone:phone, vehicleType:$("hfType").value, vehicleNumber:$("hfNumber").value.trim()})); }catch(err){}
     mineJson = ""; myJobs = [];
     go("helper"); toast("Helper profile saved");
   });
 
   /* ----- Open requests: GET /api/requests/open ----- */
+  var helperPos = null;            // the helper's own position, only if they pressed "Use my location" (kept in memory only)
   function jobHtml(r){
     var c = catByName(r.problem);
     var u = r.urgency==="Urgent" ? "urgent" : r.urgency==="Soon" ? "soon" : "wait";
-    return '<div class="job"><div class="job-top"><div class="ci">'+ICONS[c.icon]+'</div><div class="meta"><strong>'+esc(c.name)+
-      '</strong><span>Request #'+r.id+' · '+ago(new Date(r.created_at).getTime())+'</span></div><span class="badge '+u+'">'+esc(r.urgency)+'</span></div>'+
+    var where = (r.distanceKm !== null && r.distanceKm !== undefined) ? "About " + r.distanceKm + " km away (straight line)"
+      : (helperPos ? "Distance unknown (no map location)" : 'Tap "Use my location" to see distance');
+    return '<div class="job"><div class="job-top"><div class="ci">'+ICONS[c.icon]+'</div><div class="meta"><strong>'+esc(r.problem)+
+      '</strong><span>Request '+code(r.id)+' · '+ago(new Date(r.created_at).getTime())+'</span></div>'+svcBadge(r.service_type)+' <span class="badge '+u+'">'+esc(r.urgency)+'</span></div>'+
       '<p class="job-desc">'+esc(r.description || "No description added")+'</p>'+
       '<div class="job-info"><div class="wide"><small>Location</small><b>'+esc(r.location)+'</b></div>'+
-      '<div><small>Requested by</small><b>'+esc(r.name)+'</b></div><div><small>Request time</small><b>'+esc(new Date(r.created_at).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}))+'</b></div></div>'+
-      (r.has_location ? '<p class="job-desc" style="font-size:12.5px;color:var(--muted)">GPS location attached. The exact position is shown after you accept.</p>' : '')+
-      '<button class="btn primary" data-accept="'+r.id+'">Accept Request</button></div>';
+      '<div><small>Requested by</small><b>'+esc(r.name)+'</b></div><div><small>Request time</small><b>'+esc(fmtDate(r.created_at))+'</b></div>'+
+      '<div class="wide"><small>Distance</small><b>'+esc(where)+'</b></div>'+
+      '<div class="wide"><small>Status</small><b>'+esc(phaseText(r))+'</b></div></div>'+
+      (r.has_location || r.has_photo ? '<p class="job-desc" style="font-size:12.5px;color:var(--muted)">'+(r.has_location ? 'Map location' : '')+(r.has_location && r.has_photo ? ' and ' : '')+(r.has_photo ? 'photo' : '')+' attached. Exact position and phone number are shared only if the requester confirms you.</p>' : '')+
+      '<button class="btn primary" data-accept="'+r.id+'">Accept Request</button>'+
+      '<button class="btn text" data-decline="'+r.id+'" style="padding:8px">Decline</button></div>';
   }
   function renderOpen(){
     $("openCount").textContent = (openState==="ok") ? "("+openRequests.length+")" : "";
@@ -1207,7 +1866,7 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
   }
   function loadOpen(silent){
     if(!openRequests.length && !silent){ openState = "loading"; renderOpen(); }
-    return api("/api/requests/open").then(function(list){
+    return api("/api/requests/open" + (helperPos ? "?lat=" + encodeURIComponent(helperPos.lat) + "&lng=" + encodeURIComponent(helperPos.lng) : "")).then(function(list){
       var j = JSON.stringify(list);
       openState = "ok";
       if(j!==openJson && !accepting){ openJson = j; openRequests = list; renderOpen(); }
@@ -1218,75 +1877,230 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
   }
 
   /* ----- My active jobs: GET /api/requests/mine?helper_phone=... ----- */
+  // Three progress buttons: only the next step is clickable, finished steps show a tick.
+  var HELPER_STEPS = [["On The Way", "On the Way"], ["Arrived", "Arrived"], ["Completed", "Completed"]];
+  function stepsHtml(r){
+    var cur = flowIndex(r.status);
+    return '<div class="steps3">'+HELPER_STEPS.map(function(pair){
+      var st = pair[0], idx = flowIndex(st), done = cur >= idx, isNext = (cur === idx-1);
+      return '<button class="stepbtn'+(done ? ' done' : '')+'" '+(isNext ? 'data-advance="'+r.id+'" data-next="'+st+'"' : 'disabled')+'>'+(done ? '\u2713 ' : '')+pair[1]+'</button>';
+    }).join("")+'</div>';
+  }
   function mineHtml(r){
-    var c = catByName(r.problem), next = NEXT_STEP[r.status];
-    return '<div class="job"><div class="job-top"><div class="ci">'+ICONS[c.icon]+'</div><div class="meta"><strong>'+esc(c.name)+
-      '</strong><span>Request #'+r.id+' · accepted '+(r.accepted_at ? ago(new Date(r.accepted_at).getTime()) : "")+'</span></div><span class="badge active">'+esc(r.status)+'</span></div>'+
+    var c = catByName(r.problem);
+    return '<div class="job"><div class="job-top"><div class="ci">'+ICONS[c.icon]+'</div><div class="meta"><strong>'+esc(r.problem)+
+      '</strong><span>Request '+code(r.id)+' · accepted '+(r.accepted_at ? ago(new Date(r.accepted_at).getTime()) : "")+'</span></div><span class="badge active">'+esc(statusText(r.status))+'</span></div>'+
       '<p class="job-desc">'+esc(r.description || "No description added")+'</p>'+
       '<div class="job-info"><div class="wide"><small>Location</small><b>'+esc(r.location)+'</b></div>'+
-      '<div><small>User</small><b>'+esc(r.name)+'</b></div><div><small>Phone</small><b><a href="tel:'+esc(r.phone)+'" style="color:var(--signal-dark)">'+esc(r.phone)+'</a></b></div></div>'+
+      '<div><small>User</small><b>'+esc(r.name)+'</b></div><div><small>Verified phone</small><b>'+(r.phone ? esc(fmtPhone(r.phone)) : "-")+'</b></div></div>'+
+      (r.phone ? '<a class="btn dark maplink" href="tel:'+esc(r.phone)+'" style="padding:13px;font-size:15px"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>Call '+esc(r.name.split(" ")[0])+'</a>' : '')+
+      jobExtras(r)+
+      '<div class="sharebox" data-share-for="'+r.id+'"></div>'+
       (hasGps(r)
-        ? '<a class="btn ghost maplink" href="'+mapLink(r.latitude, r.longitude)+'" target="_blank" rel="noopener noreferrer"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>View Location</a>'
+        ? '<div>'+mapEmbed(r.latitude, r.longitude)+gmapBtn(r.latitude, r.longitude)+'</div>'
         : '<p class="job-desc" style="font-size:12.5px;color:var(--muted)">No GPS shared. Use the address above.</p>')+
-      (next ? '<button class="btn primary" data-advance="'+r.id+'" data-next="'+next[0]+'">'+next[1]+'</button>' : '')+
+      (r.has_photo ? '<img class="photo-thumb" data-photo-id="'+r.id+'" alt="Photo from the requester">' : '')+
+      stepsHtml(r)+
       '<button class="btn text" data-cancel-job="'+r.id+'">Cancel this job</button></div>';
   }
   function renderMine(){
     $("mineWrap").style.display = myJobs.length ? "block" : "none";
     $("mineCount").textContent = "("+myJobs.length+")";
     $("mineList").innerHTML = myJobs.map(mineHtml).join("");
+    hydratePhotos($("mineList"));
+    paintShare();
+    if(share.jobId && !myJobs.some(function(j){ return j.id === share.jobId; })){ stopSharing(false); }   // the job ended: sharing stops by itself
   }
   function loadMine(){
     var h = getHelper();
     if(!phoneOk(h.phone)){ return Promise.resolve(); }
-    return api("/api/requests/mine?helper_phone="+encodeURIComponent(h.phone)).then(function(list){
+    return api("/api/requests/mine").then(function(list){
       var j = JSON.stringify(list);
-      if(j!==mineJson && !accepting){ mineJson = j; myJobs = list; renderMine(); }
+      if(j!==mineJson && !accepting && !document.querySelector("#mineList .priceform.open")){ mineJson = j; myJobs = list; renderMine(); }
     }).catch(function(){ /* the open-requests list already shows connection errors */ });
   }
 
   function stopHelperPolling(){ if(helperTimer){ clearInterval(helperTimer); helperTimer=null; } }
   function startHelperPolling(){
     stopHelperPolling();
-    helperTimer = setInterval(function(){ if(currentScreen==="helper"){ loadOpen(true); loadMine(); } }, 5000);
+    helperTimer = setInterval(function(){ if(currentScreen==="helper"){ loadOpen(true); loadMine(); loadMyOffers(); } }, 5000);
   }
   $("btnRefreshOpen").addEventListener("click", function(){ openJson = ""; mineJson = ""; loadOpen(); loadMine(); });
 
   /* ----- Accept: PUT /api/requests/<id>/accept ----- */
   function acceptRequest(id, btn){
     var h = getHelper();
-    if(!h.name || !phoneOk(h.phone)){
-      toast("Add your name and phone first."); go("helperprofile"); return;
-    }
-    accepting = true; btn.disabled = true; btn.textContent = "Accepting...";
-    api("/api/requests/"+id+"/accept", "PUT", {helper_name:h.name, helper_phone:h.phone, helper_vehicle:vehicleText(h)}, {"X-Helper-Phone":h.phone})
-    .then(function(r){
-      openRequests = openRequests.filter(function(x){ return x.id!==r.id; });   // remove from the open list
+    accepting = true; btn.disabled = true; btn.textContent = "Sending...";
+    var body = {vehicle: vehicleText(h)};
+    if(helperPos){ body.latitude = helperPos.lat; body.longitude = helperPos.lng; }     // only used to work out distance and ETA
+    api("/api/requests/"+id+"/offers", "POST", body).then(function(o){
+      openRequests = openRequests.filter(function(x){ return String(x.id)!==String(id); });
       openJson = JSON.stringify(openRequests);
-      myJobs.unshift(r); mineJson = JSON.stringify(myJobs);
-      syncList(r);
-      renderOpen(); renderMine();
+      renderOpen();
       $("helperNotice").innerHTML = '<div class="summary" style="margin-top:14px"><div class="ci" style="background:var(--ok-soft);color:#0B7A4D"><svg class="ico" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></div>'+
-        '<div><strong>Request Accepted</strong><span>Request #'+r.id+' is now "'+esc(r.status)+'". Update its progress below.</span></div></div>';
-      toast("Request Accepted");
+        '<div><strong>Interest sent</strong><span>The requester will compare helpers and decide. You are not assigned yet. See it under My offers.</span></div></div>';
+      toast("Interest sent. The requester decides who to confirm.");
+      myOffersJson = ""; loadMyOffers();
     }).catch(function(err){
       toast(errText(err)); renderOpen();
-      openJson = ""; loadOpen(true);                   // refresh: someone else may have taken it
+      openJson = ""; loadOpen(true);
     }).then(function(){ accepting = false; });
   }
+  $("btnNearby").addEventListener("click", function(){
+    var note = $("nearbyNote");
+    if(!navigator.geolocation){ note.textContent = "This browser can't share location."; return; }
+    note.textContent = "Getting your location...";
+    navigator.geolocation.getCurrentPosition(function(pos){
+      helperPos = {lat:pos.coords.latitude, lng:pos.coords.longitude};
+      note.textContent = "Showing requests within about 50 km of you, nearest first. Your position is only used for this list and your offers.";
+      openJson = ""; loadOpen();
+    }, function(err){
+      note.textContent = err.code === 1 ? "Location permission is required to find nearby help." : "Couldn't get your location. You can still see all open requests.";
+    }, {enableHighAccuracy:false, timeout:12000, maximumAge:60000});
+  });
 
+  /* ================= Helper: my offers, price proposals, price changes ================= */
+  var myOffers = [], myOffersJson = "";
+  function offerBadge(o){
+    return o.status==="price_proposed" ? '<span class="badge active">Awaiting user approval</span>'
+      : o.status==="interested" ? '<span class="badge active">Interest sent</span>'
+      : o.status==="rejected" ? '<span class="badge cancel">Not accepted</span>'
+      : o.status==="not_selected" ? '<span class="badge cancel">Another helper chosen</span>'
+      : '<span class="badge cancel">Closed</span>';
+  }
+  function priceFormHtml(attr, id, withBreakdown){
+    return '<div class="priceform" ' + attr + '="' + id + '">' +
+      (withBreakdown
+        ? '<label>Total price (\u20b9)</label><input class="input" type="number" min="1" step="1" inputmode="numeric" data-f="price">' +
+          '<div class="two"><div><label>Labour (\u20b9)</label><input class="input" type="number" min="0" step="1" inputmode="numeric" placeholder="optional" data-f="labour"></div>' +
+          '<div><label>Materials (\u20b9)</label><input class="input" type="number" min="0" step="1" inputmode="numeric" placeholder="optional" data-f="material"></div></div>' +
+          '<label>Explanation (optional)</label><textarea class="textarea" maxlength="500" data-f="note" placeholder="What the price covers"></textarea>'
+        : '<label>New total price (\u20b9)</label><input class="input" type="number" min="1" step="1" inputmode="numeric" data-f="price">' +
+          '<label>Why is more work or material needed?</label><textarea class="textarea" maxlength="500" data-f="note" placeholder="At least 10 characters. The requester must approve."></textarea>') +
+      '<div class="errmsg" data-f="err" role="alert"></div>' +
+      '<button class="btn primary" data-ma="' + (withBreakdown ? "send-price" : "send-rev") + '" data-id="' + id + '">' + (withBreakdown ? "Send price proposal" : "Send price change request") + '</button></div>';
+  }
+  function myOfferHtml(o){
+    var active = (o.status==="interested" || o.status==="price_proposed"), paid = o.serviceType==="paid";
+    var c = catByName(o.problem);
+    var where = (o.distanceKm !== null && o.distanceKm !== undefined) ? "About " + o.distanceKm + " km away" + (o.etaMinutes ? " \u00b7 ETA about " + o.etaMinutes + " min by road (no live traffic)" : "") : "Distance unknown";
+    var html = '<div class="job"><div class="job-top"><div class="ci">'+ICONS[c.icon]+'</div><div class="meta"><strong>'+esc(o.problem)+'</strong><span>Request '+esc(o.requestCode)+' · '+esc(o.requesterName)+'</span></div>'+svcBadge(o.serviceType)+'</div>'+
+      '<div>'+offerBadge(o)+'</div><p class="job-desc">'+esc(o.description || "No description added")+'</p>' +
+      '<div class="job-info"><div class="wide"><small>Location</small><b>'+esc(o.location)+'</b></div><div class="wide"><small>Distance</small><b>'+esc(where)+'</b></div></div>';
+    if(o.priceInr){
+      html += '<div class="offer-price"><small>Your proposal</small><b>'+inr(o.priceInr)+'</b>'+(o.labourInr !== null && o.labourInr !== undefined ? '<small>Labour '+inr(o.labourInr)+' \u00b7 Materials '+inr(o.materialInr || 0)+'</small>' : '')+(o.note ? '<p>'+esc(o.note)+'</p>' : '')+
+        (active ? '<small>Waiting for the requester to accept or reject.</small>' : '')+'</div>';
+    }
+    if(active && paid && o.priceGuide){
+      html += '<div class="guide" style="margin:0">Indicative range for '+esc(o.problem)+' ('+esc(o.priceGuide.area)+'): '+inr(o.priceGuide.minInr)+' \u2013 '+inr(o.priceGuide.maxInr)+'. '+esc(o.priceGuide.disclaimer)+' Source: '+esc(o.priceGuide.source)+'.</div>';
+    }
+    if(active){
+      html += '<button class="btn ghost chatbtn" data-ma="chat" data-rid="'+o.requestId+'" data-name="'+esc(o.requesterName)+'">Chat with '+esc(o.requesterName.split(" ")[0])+(o.unread ? '<span class="unread">'+o.unread+'</span>' : '')+'</button>';
+      if(paid){
+        html += '<button class="btn dark" data-ma="toggle-price" data-id="'+o.id+'">'+(o.priceInr ? "Change my proposal" : "Propose price")+'</button>' + priceFormHtml("data-form-for", o.requestId + ":" + o.id, true);
+      } else {
+        html += '<p class="svc-note">Free community help: there is no price. The requester may choose you.</p>';
+      }
+    }
+    return html + '</div>';
+  }
+  function renderMyOffers(){
+    var active = myOffers.filter(function(o){ return o.status==="interested" || o.status==="price_proposed"; });
+    var closed = myOffers.filter(function(o){ return !(o.status==="interested" || o.status==="price_proposed"); }).slice(0, 3);
+    var list = active.concat(closed);
+    $("offersMineWrap").style.display = list.length ? "block" : "none";
+    $("offersMineCount").textContent = "(" + active.length + " active)";
+    $("offersMineList").innerHTML = list.map(myOfferHtml).join("");
+  }
+  function loadMyOffers(){
+    return api("/api/offers/mine").then(function(list){
+      var j = JSON.stringify(list);
+      if(j !== myOffersJson && !document.querySelector("#offersMineList .priceform.open")){ myOffersJson = j; myOffers = list; renderMyOffers(); }
+    }).catch(function(){});
+  }
+  function readMoney(root, name){
+    var el = root.querySelector('[data-f="' + name + '"]');
+    if(!el || el.value.trim() === ""){ return null; }
+    return Number(el.value);
+  }
+  function formError(root, text){ var e = root.querySelector('[data-f="err"]'); e.textContent = text; e.classList.toggle("show", !!text); }
+  function helperActions(e){
+    var b = e.target.closest("[data-ma]");
+    if(!b){ return false; }
+    var act = b.getAttribute("data-ma");
+    if(act === "chat" || act === "chat-job"){ openConv(b.getAttribute("data-rid"), null, b.getAttribute("data-name")); return true; }
+    if(act === "toggle-price" || act === "toggle-rev"){
+      var box = b.parentNode.querySelector(".priceform");
+      if(box){ box.classList.toggle("open"); }
+      return true;
+    }
+    if(act === "send-price"){
+      var form = b.closest(".priceform"), ids = b.getAttribute("data-id").split(":");
+      var price = readMoney(form, "price");
+      if(!price || price < 1){ formError(form, "Enter the total price in whole rupees."); return true; }
+      formError(form, "");
+      b.disabled = true; b.textContent = "Sending...";
+      api("/api/requests/" + ids[0] + "/offers/" + ids[1] + "/price", "PUT", {priceInr:price, labourInr:readMoney(form, "labour"), materialInr:readMoney(form, "material"), note:form.querySelector('[data-f="note"]').value.trim()}).then(function(){
+        toast("Price proposal sent. The requester must approve it."); form.classList.remove("open"); myOffersJson = ""; loadMyOffers();
+      }).catch(function(err){ b.disabled = false; b.textContent = "Send price proposal"; formError(form, errText(err)); });
+      return true;
+    }
+    if(act === "send-rev"){
+      var f2 = b.closest(".priceform"), rid = b.getAttribute("data-id");
+      var np = readMoney(f2, "price");
+      if(!np || np < 1){ formError(f2, "Enter the new total price in whole rupees."); return true; }
+      formError(f2, ""); b.disabled = true; b.textContent = "Sending...";
+      api("/api/requests/" + rid + "/price-revision", "POST", {newPriceInr:np, reason:f2.querySelector('[data-f="note"]').value.trim()}).then(function(){
+        toast("Sent. The agreed price stays the same until the requester approves."); f2.classList.remove("open"); mineJson = ""; loadMine();
+      }).catch(function(err){ b.disabled = false; b.textContent = "Send price change request"; formError(f2, errText(err)); });
+      return true;
+    }
+    return false;
+  }
+  $("offersMineList").addEventListener("click", helperActions);
+  $("mineList").addEventListener("click", helperActions);
+  function jobExtras(r){
+    var h = "";
+    if(r.service_type === "paid" && r.agreed_price_inr){
+      h += '<div class="offer-price"><small>Agreed price</small><b>' + inr(r.agreed_price_inr) + '</b><small>Locked. Changing it needs the requester\'s approval. Payment is arranged directly (cash or UPI); HelpHub does not process or verify payments.</small></div>';
+      if(r.pending_revision){
+        h += '<div class="banner"><strong>Price change waiting for approval</strong><span>' + inr(r.pending_revision.old_price_inr) + ' \u2192 ' + inr(r.pending_revision.new_price_inr) + '</span><small>' + esc(r.pending_revision.reason) +
+          '</small><small>Do not start additional paid work until the requester approves.</small></div>';
+      } else {
+        h += '<button class="btn ghost" data-ma="toggle-rev" data-id="' + r.id + '">Request price change</button>' + priceFormHtml("data-rev-form", r.id, false);
+      }
+    } else if(r.service_type !== "paid"){
+      h += '<small class="svc-note">Free community help. No payment is involved.</small>';
+    }
+    return h + '<button class="btn ghost chatbtn" data-ma="chat-job" data-rid="' + r.id + '" data-name="' + esc(r.name) + '">Chat with ' + esc(r.name.split(" ")[0]) + (r.chat_unread ? '<span class="unread">' + r.chat_unread + '</span>' : '') + '</button>';
+  }
+  /* ----- services I offer (helper profile) ----- */
+  function loadServices(){
+    api("/api/profile/services").then(function(d){
+      $("servicesList").innerHTML = d.all.map(function(name){
+        return '<label><input type="checkbox" value="' + esc(name) + '"' + (d.services.indexOf(name) >= 0 ? " checked" : "") + '> ' + esc(name) + '</label>';
+      }).join("");
+    }).catch(function(err){ $("servicesMsg").textContent = errText(err); $("servicesMsg").classList.add("show"); });
+  }
+  $("btnSaveServices").addEventListener("click", function(){
+    var chosen = Array.prototype.map.call($("servicesList").querySelectorAll("input:checked"), function(i){ return i.value; });
+    var m = $("servicesMsg"); m.classList.add("show"); m.style.color = ""; m.textContent = "Saving...";
+    api("/api/profile/services", "PUT", {services:chosen}).then(function(){ m.style.color = "#0B7A4D"; m.textContent = chosen.length ? "Saved. You will see requests in these categories." : "Saved. You will see requests in every category."; })
+      .catch(function(err){ m.style.color = ""; m.textContent = errText(err); });
+  });
   /* ----- Update progress: PUT /api/requests/<id>/status ----- */
   function updateJob(id, status, btn){
     var old = btn.textContent;
     accepting = true; btn.disabled = true; btn.textContent = "Updating...";
-    putStatus(id, status, {"X-Helper-Phone":getHelper().phone}).then(function(r){
+    putStatus(id, status).then(function(r){
       if(r.status==="Completed" || r.status==="Cancelled"){
+        if(share.jobId === r.id){ stopSharing(false); }               // job over: live location sharing ends automatically
         myJobs = myJobs.filter(function(x){ return x.id!==r.id; });
         $("helperNotice").innerHTML = "";
-        toast(r.status==="Completed" ? "Request #"+r.id+" completed. Great work!" : "Request #"+r.id+" cancelled");
+        toast(r.status==="Completed" ? "Request "+code(r.id)+" completed. Great work!" : "Request "+code(r.id)+" cancelled");
       } else {
         myJobs = myJobs.map(function(x){ return x.id===r.id ? r : x; });
-        toast("Request #"+r.id+": "+r.status);
+        toast("Request "+code(r.id)+": "+r.status);
       }
       mineJson = JSON.stringify(myJobs);
       renderMine();
@@ -1295,12 +2109,120 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     }).then(function(){ accepting = false; });
   }
 
+  /* ----- Decline an open request: POST /api/requests/<id>/decline ----- */
+  function declineRequest(id, btn){
+    btn.disabled = true; btn.textContent = "Declining...";
+    api("/api/requests/"+id+"/decline", "POST").then(function(){
+      openRequests = openRequests.filter(function(x){ return String(x.id) !== String(id); });
+      openJson = JSON.stringify(openRequests); renderOpen(); toast("Request declined. It stays open for other helpers.");
+    }).catch(function(err){ btn.disabled = false; btn.textContent = "Decline"; toast(errText(err)); });
+  }
+
+  /* ----- Share my live location (only after the helper presses the button AND allows it in the browser) ----- */
+  var SHARE_EVERY_MS = Math.max(5000, Number(CONFIG.SHARE_INTERVAL_MS) || 15000);   // how often the helper's position is sent (config.js can change it, minimum 5 s)
+  var share = {jobId:null, watchId:null, timer:null, last:null, sentAt:null, error:"", sending:false};
+  function paintShare(){
+    var boxes = document.querySelectorAll(".sharebox[data-share-for]");
+    Array.prototype.forEach.call(boxes, function(box){
+      var id = Number(box.getAttribute("data-share-for"));
+      if(share.jobId === id){
+        box.innerHTML = '<p class="on">&#9679; Sharing your live location with the requester.</p>' +
+          '<p>' + (share.sentAt ? 'Last sent at ' + esc(share.sentAt.toLocaleTimeString([], {hour:"numeric", minute:"2-digit", second:"2-digit"})) + '.' : 'Getting your position...') +
+          ' It updates about every 15 seconds while this page stays open, and stops when the job ends.</p>' +
+          (share.error ? '<p style="color:#C7343A">' + esc(share.error) + '</p>' : '') +
+          '<button type="button" class="btn ghost" data-stop-share="' + id + '">Stop Sharing Location</button>';
+      } else {
+        box.innerHTML = '<p>Let the requester see how far away you are. You choose when to start and can stop at any time. Your browser will ask for permission.</p>' +
+          (share.error ? '<p style="color:#C7343A">' + esc(share.error) + '</p>' : '') +
+          '<button type="button" class="btn dark" data-start-share="' + id + '">Share my live location</button>';
+      }
+    });
+  }
+  function sendLocation(){
+    if(!share.jobId || !share.last || share.sending){ return; }
+    share.sending = true;
+    var jobId = share.jobId;
+    api("/api/requests/"+jobId+"/helper-location", "PUT", {latitude:share.last.lat, longitude:share.last.lng, accuracy:share.last.acc}).then(function(){
+      if(share.jobId === jobId){ share.sentAt = new Date(); share.error = ""; paintShare(); }
+    }).catch(function(err){
+      if(err.status === 409 || err.status === 404){ stopSharing(false); share.error = ""; paintShare(); return; }   // the request ended
+      share.error = errText(err); paintShare();
+    }).then(function(){ share.sending = false; });
+  }
+  function stopSharing(tellServer){
+    var jobId = share.jobId;
+    if(share.watchId !== null && navigator.geolocation){ navigator.geolocation.clearWatch(share.watchId); }
+    if(share.timer){ clearInterval(share.timer); }
+    share.jobId = null; share.watchId = null; share.timer = null; share.last = null; share.sentAt = null; share.error = "";
+    if(tellServer && jobId){ api("/api/requests/"+jobId+"/helper-location", "DELETE").catch(function(){}); }   // the saved position is deleted
+    paintShare();
+  }
+  function startSharing(jobId){
+    if(!navigator.geolocation){ share.error = "This browser can't share location."; paintShare(); return; }
+    if(!window.confirm("Share your live location with the requester until this job ends?\n\nIt is only visible to them, and you can stop at any time.")){ return; }
+    if(share.jobId){ stopSharing(true); }
+    share.jobId = jobId; share.error = ""; share.last = null; share.sentAt = null;
+    paintShare();
+    share.watchId = navigator.geolocation.watchPosition(function(pos){
+      var first = !share.last;
+      share.last = {lat:pos.coords.latitude, lng:pos.coords.longitude, acc:pos.coords.accuracy};
+      if(first){ sendLocation(); }
+    }, function(err){
+      var msg = err.code === 1 ? "Location permission was denied, so sharing could not start."
+              : err.code === 2 ? "Your position is unavailable right now. Check GPS or Wi-Fi."
+              : "Finding your position took too long. Sharing will keep trying.";
+      var fatal = (err.code === 1);
+      share.error = msg;
+      if(fatal){ stopSharing(false); share.error = msg; }
+      paintShare();
+    }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
+    share.timer = setInterval(sendLocation, SHARE_EVERY_MS);
+  }
+  window.addEventListener("pagehide", function(){ if(share.watchId !== null && navigator.geolocation){ navigator.geolocation.clearWatch(share.watchId); } });
+
+  /* ----- Profile photo (optional): PUT /api/profile/photo ----- */
+  var myAvatar = null;
+  function paintMyAvatar(){
+    if(!session){ return; }
+    setAvatar($("profAvatar"), myAvatar, session.user.fullName);
+    setAvatar($("hpAvatar"), myAvatar, session.user.fullName);
+  }
+  function loadMyAvatar(){
+    if(!session){ return; }
+    api("/api/profile/photo").then(function(res){ myAvatar = res.photo; paintMyAvatar(); }).catch(function(){});
+  }
+  function avatarMessage(text){ $("avatarMsgU").textContent = text; $("avatarMsgH").textContent = text; }
+  function setupAvatar(inputId, removeId){
+    $(inputId).addEventListener("change", function(){
+      var f = this.files && this.files[0], input = this;
+      if(!f){ return; }
+      avatarMessage("Uploading...");
+      compressImage(f, 256, 80000).then(function(data){
+        return api("/api/profile/photo", "PUT", {photo:data});
+      }).then(function(res){
+        myAvatar = res.photo; paintMyAvatar(); avatarMessage("Photo saved."); toast("Profile photo saved");
+      }).catch(function(err){ avatarMessage(errText(err)); }).then(function(){ input.value = ""; });
+    });
+    $(removeId).addEventListener("click", function(){
+      api("/api/profile/photo", "DELETE").then(function(){ myAvatar = null; paintMyAvatar(); avatarMessage("Photo removed."); })
+        .catch(function(err){ avatarMessage(errText(err)); });
+    });
+  }
+  setupAvatar("avatarInputU", "avatarRemoveU");
+  setupAvatar("avatarInputH", "avatarRemoveH");
+
   $("openList").addEventListener("click", function(e){
+    var d = e.target.closest("[data-decline]");
+    if(d){ declineRequest(d.getAttribute("data-decline"), d); return; }
     var b = e.target.closest("[data-accept]");
     if(b){ acceptRequest(b.getAttribute("data-accept"), b); return; }
     if(e.target.closest("[data-open-retry]")){ loadOpen(); }
   });
   $("mineList").addEventListener("click", function(e){
+    var ss = e.target.closest("[data-start-share]");
+    if(ss){ startSharing(Number(ss.getAttribute("data-start-share"))); return; }
+    var sp = e.target.closest("[data-stop-share]");
+    if(sp){ stopSharing(true); return; }
     var a = e.target.closest("[data-advance]");
     if(a){ updateJob(a.getAttribute("data-advance"), a.getAttribute("data-next"), a); return; }
     var c = e.target.closest("[data-cancel-job]");
@@ -1314,18 +2236,701 @@ form{padding:8px 20px 8px;display:flex;flex-direction:column;gap:22px}
     api("/api/requests/"+id).then(function(r){
       if(r.status==="Completed" || r.status==="Cancelled"){ storeId(null); return; }
       resumeTracking(r);
-      toast("Reopened request #"+r.id);
+      toast("Reopened request "+code(r.id));
     }).catch(function(err){
       if(err instanceof TypeError){ toast(errText(err)); } else { storeId(null); }   // 404 = request no longer exists
     });
   }
-  fillContact();
-  render();
-  var startHelper = (location.hash === "#helper");     // http://127.0.0.1:5000/#helper opens the Helper Dashboard
-  go(startHelper ? "helper" : "home");
-  if(!startHelper){ resumeFromStorage(); }
-  window.addEventListener("hashchange", function(){ if(location.hash==="#helper"){ go("helper"); } });
+  /* ---------- Login / Sign up with SMS OTP ---------- */
+  var authMode = "login", authRole = "user", authStep = "form";
+  var authPhone = "", authPurpose = "login";
+  var resendTimer = null, resendLeft = 0;
+
+  // "98765 43210", "+91 9876543210", "09876543210" -> "9876543210" (or null when it isn't a valid Indian mobile)
+  function mobile10(raw){
+    var d = String(raw || "").replace(/[\s\-()]/g, "");
+    if(d.charAt(0) === "+"){ d = d.slice(1); if(d.slice(0,2) !== "91"){ return null; } }
+    if(d.length === 12 && d.slice(0,2) === "91"){ d = d.slice(2); }
+    else if(d.length === 11 && d.charAt(0) === "0"){ d = d.slice(1); }
+    return /^[6-9]\d{9}$/.test(d) ? d : null;
+  }
+  function authMessage(text, ok){
+    var m = $("authMsg");
+    if(!text){ m.classList.remove("show"); return; }
+    m.textContent = text; m.style.color = ok ? "#0B7A4D" : ""; m.classList.add("show");
+  }
+  function setAuthMode(m){
+    authMode = m;
+    var tabs = $("authTabs").querySelectorAll("button");
+    for(var i=0;i<tabs.length;i++){ tabs[i].setAttribute("aria-pressed", tabs[i].getAttribute("data-mode")===m ? "true":"false"); }
+    var signup = (m==="signup");
+    $("fNameWrap").style.display = signup ? "block" : "none";
+    $("fEmailWrap").style.display = signup ? "block" : "none";
+    $("fRoleWrap").style.display = signup ? "block" : "none";
+    authMessage("");
+  }
+  function showAuthStep(step){
+    authStep = step;
+    $("authStepForm").style.display = (step==="form") ? "" : "none";
+    $("authStepOtp").style.display = (step==="otp") ? "" : "none";
+    $("authStepCheck").style.display = (step==="check") ? "" : "none";
+    $("authTabs").style.display = (step==="form") ? "" : "none";
+  }
+  function stopResendTimer(){ if(resendTimer){ clearInterval(resendTimer); resendTimer = null; } }
+  function paintResend(){
+    var b = $("otpResend");
+    if(resendLeft > 0){ b.disabled = true; b.textContent = "Resend OTP in " + resendLeft + "s"; }
+    else { b.disabled = false; b.textContent = "Resend OTP"; }
+  }
+  function startResendCountdown(seconds){
+    stopResendTimer(); resendLeft = Math.max(0, Math.ceil(seconds)); paintResend();
+    if(resendLeft <= 0){ return; }
+    resendTimer = setInterval(function(){
+      resendLeft--; if(resendLeft <= 0){ resendLeft = 0; stopResendTimer(); }
+      paintResend();
+    }, 1000);
+  }
+  function maskedPhone(d10){ return "+91 " + d10.slice(0,2) + "XXXXX" + d10.slice(-3); }
+  function enterOtpStep(maskedText, seconds, message, validNote){
+    $("otpIntro").innerHTML = 'Enter the 6-digit OTP we sent by SMS to <b>' + esc(maskedText) + '</b>' + (validNote === undefined ? '. It is valid for 5 minutes.' : validNote);
+    $("fOtp").value = "";
+    showAuthStep("otp");
+    startResendCountdown(seconds);
+    authMessage(message, true);
+    setTimeout(function(){ $("fOtp").focus(); }, 50);
+  }
+  function backToForm(message){
+    stopResendTimer(); showAuthStep("form"); authMessage(message || "");
+  }
+
+  function checkServer(){
+    var el = $("serverStatus");
+    el.textContent = "Checking server..."; el.style.color = "";
+    api("/api/health").then(function(h){
+      var ready = useFirebase() ? h.firebaseConfigured : (h.smsConfigured && h.otpSecretSet);
+      if(ready){ el.textContent = "Server connected"; el.style.color = "#0B7A4D"; }
+      else { el.textContent = useFirebase() ? "Server connected, but Firebase login isn't set up on the server yet (FIREBASE_PROJECT_ID)." : "Server connected, but SMS / OTP isn't set up on the server yet."; el.style.color = "#8A6200"; }
+    }).catch(function(err){
+      el.textContent = errText(err); el.style.color = "#C7343A";
+    });
+  }
+  function showAuth(msg, ok){
+    authGate = false;
+    stopResendTimer();
+    go("auth"); setAuthMode("login"); showAuthStep("form");
+    $("fOtp").value = "";
+    checkServer();
+    authMessage(NOT_CONFIGURED && !msg ? NOT_CONFIGURED_MSG : msg, ok);
+  }
+  $("authTabs").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if(b){ setAuthMode(b.getAttribute("data-mode")); }
+  });
+  $("roleSeg").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if(!b) return;
+    authRole = b.getAttribute("data-role");
+    var all = this.querySelectorAll("button");
+    for(var i=0;i<all.length;i++){ all[i].setAttribute("aria-pressed", all[i]===b ? "true":"false"); }
+  });
+  $("fOtp").addEventListener("input", function(){ this.value = this.value.replace(/\D/g, "").slice(0, 6); });
+
+  // Step 1: "Send OTP"  ->  POST /api/auth/signup  or  /api/auth/login
+  function startOtpSms(){
+    var d10 = mobile10($("fPhone").value);
+    if(!d10){ authMessage("Enter a valid 10-digit Indian mobile number."); return; }
+    var path = "/api/auth/login", body = {phoneNumber: "+91" + d10};
+    if(authMode === "signup"){
+      var name = $("fName").value.trim(), email = $("fEmail").value.trim();
+      if(name.length < 2){ authMessage("Enter your full name."); return; }
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ authMessage("Enter a valid email address."); return; }
+      path = "/api/auth/signup";
+      body = {fullName:name, email:email, phoneNumber:"+91" + d10, role:authRole};
+    }
+    var btn = $("authSubmit");
+    btn.disabled = true; btn.textContent = "Sending OTP...";
+    authMessage("");
+    api(path, "POST", body).then(function(res){
+      authPhone = d10; authPurpose = authMode;
+      enterOtpStep(res.phoneNumber, res.resendAfterSeconds, "OTP sent. Check your SMS.");
+    }).catch(function(err){
+      if(err.code === "cooldown"){          // an OTP was just sent: let them type it instead of waiting
+        authPhone = d10; authPurpose = authMode;
+        enterOtpStep(maskedPhone(d10), err.retryAfter || 60, "An OTP was sent a moment ago. Enter it below, or wait to resend.");
+        return;
+      }
+      var hint = "";
+      if(err.code === "account_not_found"){ hint = " Tap Sign Up above to create one."; }
+      if(err.code === "phone_exists" || err.code === "email_exists"){ hint = " Tap Login above."; }
+      authMessage(errText(err) + hint);
+    }).then(function(){
+      btn.disabled = false; btn.textContent = "Send OTP";
+    });
+  }
+
+  // Step 2: "Verify & continue"  ->  POST /api/auth/verify-otp
+  function verifyOtpSms(){
+    var otp = $("fOtp").value.trim();
+    if(!/^\d{6}$/.test(otp)){ authMessage("Enter the 6-digit OTP."); $("fOtp").focus(); return; }
+    var btn = $("otpVerify");
+    btn.disabled = true; btn.textContent = "Verifying...";
+    authMessage("");
+    api("/api/auth/verify-otp", "POST", {phoneNumber:"+91" + authPhone, purpose:authPurpose, otp:otp}).then(function(res){
+      stopResendTimer();
+      saveSession({token:res.token, user:res.user});
+      $("fOtp").value = ""; $("fPhone").value = "";
+      afterLogin();
+    }).catch(function(err){
+      if(err.code === "signup_expired"){ backToForm(errText(err)); return; }
+      if(err.code === "phone_exists" || err.code === "email_exists" || err.code === "account_exists"){
+        setAuthMode("login"); backToForm(errText(err)); return;
+      }
+      authMessage(errText(err));
+      $("fOtp").value = "";
+      if(err.code === "wrong_otp"){ $("fOtp").focus(); }
+    }).then(function(){
+      btn.disabled = false; btn.textContent = "Verify & continue";
+    });
+  }
+
+  // "Resend OTP"  ->  POST /api/auth/send-otp
+  function resendOtpSms(){
+    var btn = $("otpResend");
+    btn.disabled = true; btn.textContent = "Sending...";
+    authMessage("");
+    api("/api/auth/send-otp", "POST", {phoneNumber:"+91" + authPhone, purpose:authPurpose}).then(function(res){
+      $("fOtp").value = ""; $("fOtp").focus();
+      startResendCountdown(res.resendAfterSeconds);
+      authMessage("A new OTP was sent. The old one no longer works.", true);
+    }).catch(function(err){
+      if(err.code === "signup_expired"){ backToForm(errText(err)); return; }
+      if(err.code === "cooldown"){ startResendCountdown(err.retryAfter || 60); }
+      else { paintResend(); }
+      authMessage(errText(err));
+    });
+  }
+
+  /* ----- Optional: Firebase Phone Authentication (set AUTH_PROVIDER: "firebase" in config.js) -----
+     The browser asks Firebase to text the code and checks it with Firebase. HelpHub's server then verifies Firebase's
+     signed proof (POST /api/auth/firebase) and starts a HelpHub session. The OTP is never handled by this page's code. */
+  var AUTH_PROVIDER = String(CONFIG.AUTH_PROVIDER || "sms").toLowerCase();
+  var FIREBASE_CONFIG = CONFIG.FIREBASE_CONFIG || INLINE_FIREBASE_CONFIG;
+  var fb = {mods:null, auth:null, verifier:null, confirmation:null, tries:0, details:null};
+  var FB_MAX_TRIES = 5;
+  function fbResend(){ return Math.max(3, Number(CONFIG.RESEND_SECONDS) || 60); }      // seconds before "Resend OTP" works (default 60)
+  function useFirebase(){ return AUTH_PROVIDER === "firebase"; }
+  function fbConfigProblem(){
+    var c = FIREBASE_CONFIG;
+    if(!c || !c.apiKey || !c.projectId || String(c.apiKey).indexOf("YOUR") > -1){
+      return "Firebase isn't set up yet. Add your Firebase web settings to config.js (see the README).";
+    }
+    return "";
+  }
+  function loadFirebase(){
+    if(fb.auth){ return Promise.resolve(); }
+    var base = "https://www.gstatic.com/firebasejs/" + (CONFIG.FIREBASE_SDK_VERSION || "10.12.2") + "/";
+    return Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js")]).then(function(m){
+      var app = m[0].initializeApp(FIREBASE_CONFIG);
+      fb.mods = m[1]; fb.auth = m[1].getAuth(app); fb.auth.languageCode = "en";
+    }).catch(function(){ throw {code:"auth/sdk-load-failed"}; });
+  }
+  function isFbError(err){ return err && typeof err.code === "string" && err.code.indexOf("auth/") === 0; }
+  var FB_ERRORS = {
+    "auth/invalid-phone-number": "Enter a valid 10-digit Indian mobile number.",
+    "auth/invalid-verification-code": "Wrong OTP. Please check the code and try again.",
+    "auth/missing-verification-code": "Enter the 6-digit OTP.",
+    "auth/code-expired": "This OTP has expired. Please request a new one.",
+    "auth/session-expired": "This OTP has expired. Please request a new one.",
+    "auth/too-many-requests": "Too many attempts. Please wait a while and try again.",
+    "auth/quota-exceeded": "The SMS limit has been reached. Please try again later.",
+    "auth/network-request-failed": "Network error. Check your internet connection and try again.",
+    "auth/captcha-check-failed": "The security check failed. Please reload the page and try again.",
+    "auth/operation-not-allowed": "Phone sign-in is not enabled for this Firebase project yet.",
+    "auth/unauthorized-domain": "This website address is not authorized in Firebase (Authentication > Settings > Authorized domains).",
+    "auth/billing-not-enabled": "Firebase phone sign-in needs the Blaze (pay-as-you-go) plan. See the README.",
+    "auth/app-not-authorized": "This website is not allowed to use this Firebase project.",
+    "auth/sdk-load-failed": "Couldn't load Firebase. Check your internet connection or ad-blocker and try again."
+  };
+  function authErrorText(err){ return isFbError(err) ? (FB_ERRORS[err.code] || "We couldn't verify your number right now. Please try again.") : errText(err); }
+  function fbSend(d10){
+    return loadFirebase().then(function(){
+      if(fb.verifier){ try{ fb.verifier.clear(); }catch(e){} fb.verifier = null; }
+      $("recaptcha-container").innerHTML = "";
+      fb.verifier = new fb.mods.RecaptchaVerifier(fb.auth, "recaptcha-container", {size:"invisible"});
+      return fb.mods.signInWithPhoneNumber(fb.auth, "+91" + d10, fb.verifier);
+    }).then(function(confirmation){ fb.confirmation = confirmation; fb.tries = 0; });
+  }
+  function startOtpFirebase(){
+    var d10 = mobile10($("fPhone").value);
+    if(!d10){ authMessage("Enter a valid 10-digit Indian mobile number."); return; }
+    var body = {purpose:authMode, phoneNumber:"+91" + d10}, details = null;
+    if(authMode === "signup"){
+      var name = $("fName").value.trim(), email = $("fEmail").value.trim();
+      if(name.length < 2){ authMessage("Enter your full name."); return; }
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ authMessage("Enter a valid email address."); return; }
+      details = {fullName:name, email:email, role:authRole};
+      body.fullName = name; body.email = email; body.role = authRole;
+    }
+    var problem = fbConfigProblem();
+    if(problem){ authMessage(problem); return; }
+    var btn = $("authSubmit");
+    btn.disabled = true; btn.textContent = "Sending OTP..."; authMessage("");
+    // 1) our server checks the log-in / sign-up is possible BEFORE any SMS is sent (SMS costs money)
+    api("/api/auth/precheck", "POST", body).then(function(){ return fbSend(d10); }).then(function(){
+      authPhone = d10; authPurpose = authMode; fb.details = details;
+      enterOtpStep(maskedPhone(d10), fbResend(), "OTP sent. Check your SMS.", ".");
+    }).catch(function(err){
+      var hint = "";
+      if(err && err.code === "account_not_found"){ hint = " Tap Sign Up above to create one."; }
+      if(err && (err.code === "phone_exists" || err.code === "email_exists")){ hint = " Tap Login above."; }
+      authMessage(authErrorText(err) + hint);
+    }).then(function(){ btn.disabled = false; btn.textContent = "Send OTP"; });
+  }
+  function verifyOtpFirebase(){
+    var otp = $("fOtp").value.trim();
+    if(!/^\d{6}$/.test(otp)){ authMessage("Enter the 6-digit OTP."); $("fOtp").focus(); return; }
+    if(!fb.confirmation){ authMessage("Please request a new OTP."); return; }
+    if(fb.tries >= FB_MAX_TRIES){ authMessage("Too many wrong attempts. Please request a new OTP."); return; }
+    var btn = $("otpVerify");
+    btn.disabled = true; btn.textContent = "Verifying..."; authMessage("");
+    fb.confirmation.confirm(otp).then(function(cred){ return cred.user.getIdToken(); }).then(function(idToken){
+      var body = {idToken:idToken, purpose:authPurpose};
+      if(fb.details){ body.fullName = fb.details.fullName; body.email = fb.details.email; body.role = fb.details.role; }
+      return api("/api/auth/firebase", "POST", body);
+    }).then(function(res){
+      stopResendTimer(); fb.confirmation = null;
+      try{ fb.mods.signOut(fb.auth).catch(function(){}); }catch(e){}       // HelpHub's own session is used from now on
+      saveSession({token:res.token, user:res.user});
+      $("fOtp").value = ""; $("fPhone").value = "";
+      afterLogin();
+    }).catch(function(err){
+      if(err && (err.code === "signup_expired")){ backToForm(errText(err)); return; }
+      if(err && (err.code === "phone_exists" || err.code === "email_exists" || err.code === "account_exists")){ setAuthMode("login"); backToForm(errText(err)); return; }
+      if(err && err.code === "auth/invalid-verification-code"){
+        fb.tries++;
+        var left = FB_MAX_TRIES - fb.tries;
+        authMessage(left > 0 ? "Wrong OTP. You have " + left + " attempt" + (left === 1 ? "" : "s") + " left." : "Too many wrong attempts. Please request a new OTP.");
+        $("fOtp").focus();
+      } else {
+        authMessage(authErrorText(err));
+      }
+      if(err && (err.code === "auth/code-expired" || err.code === "auth/session-expired")){ fb.confirmation = null; }
+      $("fOtp").value = "";
+    }).then(function(){ btn.disabled = false; btn.textContent = "Verify & continue"; });
+  }
+  function resendOtpFirebase(){
+    var btn = $("otpResend");
+    btn.disabled = true; btn.textContent = "Sending..."; authMessage("");
+    fbSend(authPhone).then(function(){
+      $("fOtp").value = ""; $("fOtp").focus(); startResendCountdown(fbResend());
+      authMessage("A new OTP was sent. The old one no longer works.", true);
+    }).catch(function(err){ paintResend(); authMessage(authErrorText(err)); });
+  }
+  function startOtp(){ return useFirebase() ? startOtpFirebase() : startOtpSms(); }
+  function verifyOtp(){ return useFirebase() ? verifyOtpFirebase() : verifyOtpSms(); }
+  function resendOtp(){ return useFirebase() ? resendOtpFirebase() : resendOtpSms(); }
+
+  $("authForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    if(authStep === "otp"){ verifyOtp(); } else { startOtp(); }
+  });
+  $("otpVerify").addEventListener("click", verifyOtp);
+  $("otpResend").addEventListener("click", resendOtp);
+  $("otpChange").addEventListener("click", function(){ backToForm(""); });
+
+  // Forget everything that belongs to the previous account.
+  function clearAppState(){
+    stopPolling(); stopHelperPolling();
+    if(share.jobId){ stopSharing(false); }
+    stopNotifPolling(); closeSheet(); if(conv.open){ conv.open = false; if(conv.timer){ clearInterval(conv.timer); } $("convPanel").classList.remove("open"); }
+    helperPos = null; myOffers = []; myOffersJson = ""; offersKey = ""; priceKey = "";
+    myAvatar = null; contactCache = {}; contactLoading = null;
+    current = null; lastStatus = null; offlineShown = false;
+    requests = []; listState = "loading"; listErr = "";
+    openRequests = []; openJson = ""; openState = "loading";
+    myJobs = []; mineJson = "";
+    $("helperNotice").innerHTML = "";
+    resetForm();
+  }
+  function renderProfile(){
+    if(!session) return;
+    var u = session.user;
+    setAvatar($("profAvatar"), myAvatar, u.fullName);
+    $("profName").textContent = u.fullName;
+    $("profEmail").innerHTML = esc(u.role === "helper" ? "Helper account" : "User account") + ' &middot; Mobile verified<br>' +
+      esc(fmtPhone(u.phoneNumber)) + '<br>' + esc(u.email);
+  }
+  function afterLogin(){
+    clearAppState();
+    renderProfile(); fillContact();
+    toast("Logged in. Welcome, " + session.user.fullName.split(" ")[0] + "!");
+    startNotifPolling();
+    if(session.user.role === "helper"){ go("helper"); }
+    else { go("home"); resumeFromStorage(); }
+  }
+  function forceLogout(msg){
+    saveSession(null); clearAppState(); showAuth(msg);
+  }
+  function logout(){
+    stopSharing(true);                                       // never keep sharing a location after logging out
+    api("/api/auth/logout", "POST").catch(function(){});     // tell the server to end this login
+    saveSession(null); clearAppState(); showAuth("You have been logged out.", true);
+  }
+  document.addEventListener("click", function(e){ if(e.target.closest("[data-logout]")){ logout(); } });
+
+  /* ================= Offers: compare the helpers who showed interest ================= */
+  var offersKey = "", offersBusy = false, helperPhotoCache = {};
+  function ratingText(rt){
+    return (rt && rt.count > 0) ? "\u2605 " + rt.average.toFixed(1) + " / 5 \u00b7 " + rt.count + " review" + (rt.count===1 ? "" : "s") : "New helper \u2014 no ratings yet";
+  }
+  function hydrateHelperPhotos(root){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-hphoto]"), function(el){
+      var hid = el.getAttribute("data-hphoto"), name = el.getAttribute("data-name");
+      if(!hid){ return; }                                   // this helper has no profile photo: nothing to fetch
+      if(helperPhotoCache[hid]){ setAvatar(el, helperPhotoCache[hid], name); return; }
+      api("/api/helpers/"+hid+"/photo").then(function(res){ helperPhotoCache[hid] = res.photo; setAvatar(el, res.photo, name); }).catch(function(){});
+    });
+  }
+  function offerCard(o, d){
+    var paid = d.serviceType === "paid";
+    var where = (o.distanceKm !== null && o.distanceKm !== undefined)
+      ? "About " + o.distanceKm + " km away (straight line)" + (o.etaMinutes ? " \u00b7 ETA about " + o.etaMinutes + " min by road when they offered, no live traffic" : " \u00b7 ETA unavailable")
+      : "Distance unavailable";
+    var price = "";
+    if(paid){
+      price = o.priceInr
+        ? '<div class="offer-price"><b>' + inr(o.priceInr) + '</b>' + (o.labourInr !== null && o.labourInr !== undefined ? '<small>Labour ' + inr(o.labourInr) + ' \u00b7 Materials ' + inr(o.materialInr || 0) + '</small>' : '') +
+          (o.note ? '<p>' + esc(o.note) + '</p>' : '') + '<small>Awaiting your approval. Nothing is confirmed until you accept.</small></div>'
+        : '<div class="offer-price"><small>No price proposed yet. You can chat to discuss the charges.</small></div>';
+    }
+    var unread = o.unread ? '<span class="unread">' + o.unread + '</span>' : '';
+    var actions = '<button class="btn ghost chatbtn" data-oa="chat" data-hid="' + o.helperId + '" data-name="' + esc(o.name) + '">Chat' + unread + '</button>' +
+      '<button class="btn ghost" data-oa="profile" data-hid="' + o.helperId + '">Profile &amp; reviews</button>';
+    if(!paid){
+      actions += '<button class="btn primary" data-oa="choose" data-oid="' + o.id + '" data-name="' + esc(o.name) + '">Choose this helper</button>' +
+                 '<button class="btn ghost" data-oa="reject" data-oid="' + o.id + '">No thanks</button>';
+    } else if(o.priceInr){
+      actions += '<button class="btn primary" data-oa="accept" data-oid="' + o.id + '" data-price="' + o.priceInr + '" data-name="' + esc(o.name) + '">Accept Price ' + inr(o.priceInr) + '</button>' +
+                 '<button class="btn ghost" data-oa="reject" data-oid="' + o.id + '">Reject &amp; Find Another Helper</button>';
+    } else {
+      actions += '<button class="btn ghost wide" data-oa="reject" data-oid="' + o.id + '">No thanks</button>';
+    }
+    return '<div class="offer"><div class="offer-head"><div class="avatar" data-hphoto="' + (o.hasPhoto ? o.helperId : "") + '" data-name="' + esc(o.name) + '">' + esc(initials(o.name)) + '</div>' +
+      '<div style="min-width:0;flex:1"><strong>' + esc(o.name) + '</strong><small class="ratingline">' + esc(ratingText(o.rating)) + ' \u00b7 ' + o.completedCount + ' completed</small>' +
+      '<small>' + esc(where) + '</small>' + (o.services.length ? '<small>Services: ' + esc(o.services.join(", ")) + '</small>' : '') + '</div></div>' + price +
+      '<div class="offer-actions">' + actions + '</div></div>';
+  }
+  function renderOffers(d, r){
+    var wrap = $("offersWrap");
+    if(!d.offers.length){ wrap.style.display = "none"; offersKey = ""; return; }
+    wrap.style.display = "block";
+    var key = JSON.stringify(d);
+    if(key === offersKey){ return; }
+    offersKey = key;
+    $("offerCount").textContent = "(" + d.offers.length + ")";
+    var g = $("guideNote");
+    if(d.priceGuide){
+      g.style.display = "block";
+      g.innerHTML = "<b>Indicative price range for " + esc(r.problem) + " (" + esc(d.priceGuide.area) + "): " + inr(d.priceGuide.minInr) + " \u2013 " + inr(d.priceGuide.maxInr) + ".</b> " +
+        esc(d.priceGuide.disclaimer) + " Source: " + esc(d.priceGuide.source) + ".";
+    } else { g.style.display = "none"; }
+    $("offersList").innerHTML = d.offers.map(function(o){ return offerCard(o, d); }).join("");
+    hydrateHelperPhotos($("offersList"));
+  }
+  function refreshOffers(r){
+    if(offersBusy || !r || r.status !== "Searching for help"){ return; }
+    offersBusy = true;
+    api("/api/requests/"+r.id+"/offers").then(function(d){
+      if(current && current.id === r.id){ renderOffers(d, r); }
+    }).catch(function(err){
+      if(!(err instanceof TypeError)){ $("offersWrap").style.display = "block"; $("offersList").innerHTML = '<div class="empty">' + esc(errText(err)) + '</div>'; }
+    }).then(function(){ offersBusy = false; });
+  }
+  $("offersList").addEventListener("click", function(e){
+    var b = e.target.closest("[data-oa]");
+    if(!b || !current){ return; }
+    var act = b.getAttribute("data-oa"), oid = b.getAttribute("data-oid"), rid = current.id, name = b.getAttribute("data-name") || "this helper";
+    if(act === "chat"){ openConv(rid, b.getAttribute("data-hid"), name); return; }
+    if(act === "profile"){ showHelperProfile(b.getAttribute("data-hid")); return; }
+    var url = "/api/requests/" + rid + "/offers/" + oid + "/", body = null, msg = "", done = "";
+    if(act === "choose"){ url += "choose"; msg = "Choose " + name + " for this free request?\n\nThey will get your contact details, and the other helpers will be told you chose someone else."; done = name + " is confirmed."; }
+    if(act === "accept"){ var price = Number(b.getAttribute("data-price")); url += "accept-price"; body = {priceInr: price};
+      msg = "Accept " + inr(price) + " from " + name + "?\n\nThe service is confirmed at this price. You pay the helper directly (cash or UPI). HelpHub does not process or verify payments."; done = "Price accepted. " + name + " is confirmed."; }
+    if(act === "reject"){ url += "reject"; msg = "Reject this helper and look for another? There is no penalty."; done = "Closed. You can choose another helper."; }
+    if(!window.confirm(msg)){ return; }
+    b.disabled = true;
+    api(url, "POST", body || {}).then(function(){
+      toast(done); offersKey = ""; offersBusy = false;
+      if(act === "reject"){ refreshOffers(current); } else { pollOnce(); }
+    }).catch(function(err){ b.disabled = false; toast(errText(err)); offersKey = ""; refreshOffers(current); });
+  });
+
+  /* ================= Confirmed request: agreed price, price changes, payment note ================= */
+  var priceKey = "";
+  function paymentPanelHtml(r, mineRole){
+    if(r.service_type !== "paid" || r.status !== "Completed" || !r.agreed_price_inr){ return ""; }
+    var u = r.payment_user_reported_at, h = r.payment_helper_reported_at;
+    var mine = (mineRole === "helper") ? h : u;
+    var html = '<div class="pricecard"><strong>Payment</strong><small>Agreed price ' + inr(r.agreed_price_inr) + '. Payment is arranged directly between you and the ' + (mineRole === "helper" ? "requester" : "helper") +
+      ' (cash or UPI), outside HelpHub. HelpHub does not process payments and cannot verify them. The notes below are only what each person reports.</small>';
+    html += '<small>' + (u ? 'Requester reported paying on ' + esc(fmtDate(u)) + ' (not verified by HelpHub).' : 'The requester has not reported payment.') + '</small>';
+    html += '<small>' + (h ? 'Helper reported receiving payment on ' + esc(fmtDate(h)) + ' (not verified by HelpHub).' : 'The helper has not reported receiving payment.') + '</small>';
+    if(!mine){ html += '<button class="btn ghost" data-pay="' + r.id + '">' + (mineRole === "helper" ? "I received payment (report)" : "I have paid the helper (report)") + '</button>'; }
+    return html + '</div>';
+  }
+  function renderPriceBox(r){
+    var box = $("priceBox"), rv = r.pending_revision;
+    var key = [r.id, r.status, r.service_type, r.agreed_price_inr, rv && rv.id, r.payment_user_reported_at, r.payment_helper_reported_at].join("|");
+    if(key === priceKey){ return; }
+    priceKey = key;
+    var html = "";
+    if(r.service_type === "paid" && r.agreed_price_inr){
+      html += '<div class="pricecard"><small>Agreed price</small><b>' + inr(r.agreed_price_inr) + '</b><small>You approved this price' + (r.price_agreed_at ? ' on ' + esc(fmtDate(r.price_agreed_at)) : '') +
+        '. The helper cannot change it unless you approve a revision. Pay the helper directly (cash or UPI); HelpHub does not process or verify payments.</small></div>';
+      if(rv && ACCEPTED_STATUSES.indexOf(r.status) >= 0){
+        html += '<div class="banner"><strong>The helper asks to change the price</strong><span>From ' + inr(rv.old_price_inr) + ' to ' + inr(rv.new_price_inr) + '.</span><span>Reason: ' + esc(rv.reason) + '</span>' +
+          '<small>The price stays ' + inr(rv.old_price_inr) + ' unless you approve. Extra paid work should not start without your approval.</small>' +
+          '<div class="row2"><button class="btn primary" data-rev="approve" data-rid="' + r.id + '" data-revid="' + rv.id + '" data-new="' + rv.new_price_inr + '">Approve ' + inr(rv.new_price_inr) + '</button>' +
+          '<button class="btn ghost" data-rev="reject" data-rid="' + r.id + '" data-revid="' + rv.id + '">Reject</button></div></div>';
+      }
+      html += paymentPanelHtml(r, "user");
+    } else if(r.service_type !== "paid"){
+      html += '<div class="pricecard"><small>Free community help</small><small>No payment is involved.</small></div>';
+    }
+    box.innerHTML = html;
+  }
+  function doPaymentReport(id, btn){
+    btn.disabled = true;
+    api("/api/requests/" + id + "/payment-report", "PUT").then(function(r){
+      syncList(r); priceKey = ""; toast("Saved. HelpHub does not verify payments; this is only your report.");
+      if(current && current.id === r.id){ current = Object.assign({}, current, r); renderPriceBox(current); }
+      if(currentScreen === "detail"){ renderDetail(Object.assign({}, r)); }
+      if(currentScreen === "helperhistory"){ closeSheet(); loadRequests(); }
+    }).catch(function(err){ btn.disabled = false; toast(errText(err)); });
+  }
+  $("priceBox").addEventListener("click", function(e){
+    var p = e.target.closest("[data-pay]");
+    if(p){ doPaymentReport(p.getAttribute("data-pay"), p); return; }
+    var b = e.target.closest("[data-rev]");
+    if(!b){ return; }
+    var approve = b.getAttribute("data-rev") === "approve";
+    if(!window.confirm(approve ? "Approve the new price " + inr(b.getAttribute("data-new")) + "? The agreed price will change to this amount." : "Reject this price change? The agreed price stays the same.")){ return; }
+    b.disabled = true;
+    api("/api/requests/" + b.getAttribute("data-rid") + "/price-revision/" + b.getAttribute("data-revid"), "PUT", {decision: approve ? "approve" : "reject"}).then(function(r){
+      toast(approve ? "Price change approved." : "Price change rejected."); priceKey = ""; pollOnce();
+    }).catch(function(err){ b.disabled = false; toast(errText(err)); });
+  });
+  function updateMsgBadge(r){ $("msgTxt").textContent = "Message" + (r.chat_unread ? " (" + r.chat_unread + ")" : ""); }
+  $("btnMsg").addEventListener("click", function(){ if(current && current.helper_id){ openConv(current.id, current.helper_id, current.helper_name || "Helper"); } });
+  $("btnHelperProfile").addEventListener("click", function(){ if(current && current.helper_id){ showHelperProfile(current.helper_id); } });
+  $("btnReportHelper").addEventListener("click", function(){ if(current && current.helper_id){ openReport(current.id, current.helper_id); } });
+
+  /* ================= Bottom sheet (notifications, profiles, reports) ================= */
+  function openSheet(title, html){ $("sheetTitle").textContent = title; $("sheetBody").innerHTML = html; $("sheetBack").classList.add("open"); }
+  function closeSheet(){ $("sheetBack").classList.remove("open"); }
+  $("sheetClose").addEventListener("click", closeSheet);
+  $("sheetBack").addEventListener("click", function(e){ if(e.target === this){ closeSheet(); } });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape"){ if($("sheetBack").classList.contains("open")){ closeSheet(); } else if(conv.open){ closeConv(); } }
+  });
+
+  function showHelperProfile(hid){
+    openSheet("Helper profile", '<div class="empty">Loading...</div>');
+    api("/api/helpers/" + hid + "/profile").then(function(p){
+      var html = '<div class="offer-head"><div class="avatar" data-hphoto="' + (p.hasPhoto ? hid : "") + '" data-name="' + esc(p.name) + '" style="width:58px;height:58px;font-size:20px">' + esc(initials(p.name)) + '</div>' +
+        '<div><strong style="font-size:18px">' + esc(p.name) + '</strong><small class="ratingline">' + esc(ratingText(p.rating)) + '</small><small>' + p.completedCount + ' completed request' + (p.completedCount === 1 ? "" : "s") + '</small></div></div>';
+      html += '<p class="svc-note"><b>Services:</b> ' + (p.services.length ? esc(p.services.join(", ")) : "All categories") + '</p>';
+      html += '<h3 style="margin:14px 0 4px;font-size:15px">Reviews</h3>';
+      html += p.reviews.length ? p.reviews.map(function(r){
+        return '<div class="review"><span class="stars-line" style="font-size:16px">' + stars(r.rating) + '</span> <small>' + esc(r.by) + ' \u00b7 ' + esc(fmtDate(r.date)) + '</small>' + (r.feedback ? '<div>' + esc(r.feedback) + '</div>' : '') + '</div>';
+      }).join("") : '<p class="svc-note">No reviews yet. Ratings come only from people whose request was completed.</p>';
+      $("sheetBody").innerHTML = html;
+      hydrateHelperPhotos($("sheetBody"));
+    }).catch(function(err){ $("sheetBody").innerHTML = '<div class="empty">' + esc(errText(err)) + '</div>'; });
+  }
+
+  var REPORT_REASONS = {harassment:"Harassment or inappropriate conduct", pressure:"Pressure to pay, or unsafe behaviour", fraud:"Fraud or fake identity", other:"Something else"};
+  function openReport(requestId, helperId){
+    openSheet("Report a problem",
+      '<p class="svc-note" style="margin-top:0">Tell us about suspicious or inappropriate behaviour on request ' + esc(code(requestId)) + '. Your report is saved for review. For an emergency, call 112.</p>' +
+      '<label style="font-weight:700;font-size:14px">Reason</label><select class="input" id="repReason">' +
+      Object.keys(REPORT_REASONS).map(function(k){ return '<option value="' + k + '">' + esc(REPORT_REASONS[k]) + '</option>'; }).join("") + '</select>' +
+      '<label style="font-weight:700;font-size:14px;display:block;margin-top:10px">Details (optional)</label><textarea class="textarea" id="repDetails" maxlength="500"></textarea>' +
+      '<div class="errmsg" id="repMsg" role="alert"></div><button class="btn dark" id="repSend" style="margin-top:12px">Send report</button>');
+    $("repSend").addEventListener("click", function(){
+      var btn = this, m = $("repMsg"); btn.disabled = true; btn.textContent = "Sending..."; m.classList.remove("show");
+      api("/api/reports", "POST", {requestId:Number(requestId), helperId:helperId ? Number(helperId) : undefined, reason:$("repReason").value, details:$("repDetails").value.trim()}).then(function(res){
+        closeSheet(); toast(res.message);
+      }).catch(function(err){ btn.disabled = false; btn.textContent = "Send report"; m.textContent = errText(err); m.classList.add("show"); });
+    });
+  }
+
+  /* ================= Notifications (in-app only: no push, SMS or email) ================= */
+  var notifTimer = null;
+  function paintBells(count){ ["bellDot", "bellDotH"].forEach(function(id){ $(id).classList.toggle("show", count > 0); }); }
+  function refreshSummary(){
+    if(!session){ return; }
+    api("/api/notifications/summary").then(function(sm){ paintBells(sm.unreadNotifications + sm.unreadChats); }).catch(function(){});
+  }
+  function startNotifPolling(){ stopNotifPolling(); refreshSummary(); notifTimer = setInterval(refreshSummary, 15000); }
+  function stopNotifPolling(){ if(notifTimer){ clearInterval(notifTimer); notifTimer = null; } paintBells(0); }
+  function openNotifications(){
+    openSheet("Notifications", '<div class="empty">Loading...</div>');
+    api("/api/notifications").then(function(d){
+      var html = d.items.length ? d.items.map(function(n){
+        return '<div class="nitem' + (n.read ? "" : " unread-item") + '" data-nreq="' + (n.requestId || "") + '"><strong>' + esc(n.title) + '</strong>' + (n.body ? '<small>' + esc(n.body) + '</small>' : '') + '<small>' + esc(fmtTime(n.createdAt)) + '</small></div>';
+      }).join("") : '<div class="empty"><strong>No notifications yet</strong>You will see new requests, offers, prices and status changes here.</div>';
+      html += '<p class="svc-note">These are in-app notifications shown while you use HelpHub. HelpHub does not send push notifications, SMS or emails about them.</p>';
+      $("sheetBody").innerHTML = html;
+      if(d.unreadCount){ api("/api/notifications/read", "POST").then(refreshSummary).catch(function(){}); }
+    }).catch(function(err){ $("sheetBody").innerHTML = '<div class="empty">' + esc(errText(err)) + '</div>'; });
+  }
+  $("btnBell").addEventListener("click", openNotifications);
+  $("btnBellH").addEventListener("click", openNotifications);
+  $("sheetBody").addEventListener("click", function(e){
+    var n = e.target.closest("[data-nreq]");
+    if(!n){ return; }
+    var rid = n.getAttribute("data-nreq");
+    closeSheet();
+    if(session && session.user.role === "user" && rid){ openDetail(rid); } else if(session && session.user.role === "helper"){ go("helper"); }
+  });
+
+  /* ================= Chat between the requester and one helper ================= */
+  var conv = {open:false, requestId:null, helperId:null, timer:null, key:"", busy:false};
+  function openConv(requestId, helperId, title){
+    conv.requestId = Number(requestId); conv.helperId = helperId ? Number(helperId) : null; conv.key = ""; conv.open = true;
+    $("convTitle").textContent = title || "Chat"; $("convSub").textContent = "Request " + code(requestId);
+    $("convBody").innerHTML = '<div class="conv-empty">Loading...</div>';
+    $("convClosed").style.display = "none"; $("convForm").style.display = "flex";
+    $("convPanel").classList.add("open");
+    loadConv(true);
+    if(conv.timer){ clearInterval(conv.timer); }
+    conv.timer = setInterval(function(){ if(conv.open){ loadConv(false); } }, 4000);
+    setTimeout(function(){ $("convInput").focus(); }, 80);
+  }
+  function closeConv(){
+    if(!conv.open){ return; }
+    conv.open = false; if(conv.timer){ clearInterval(conv.timer); conv.timer = null; }
+    $("convPanel").classList.remove("open");
+    refreshSummary();
+    offersKey = ""; myOffersJson = ""; mineJson = "";
+    if(currentScreen === "finding" && current){ refreshOffers(current); }
+    if(currentScreen === "helper"){ loadMyOffers(); loadMine(); }
+  }
+  function loadConv(initial){
+    if(conv.busy){ return; }
+    conv.busy = true;
+    api("/api/requests/" + conv.requestId + "/chat" + (conv.helperId ? "?helperId=" + conv.helperId : "")).then(function(d){
+      if(!conv.open){ return; }
+      conv.helperId = d.helperId;
+      $("convTitle").textContent = d.otherName || "Chat";
+      var key = JSON.stringify([d.messages.map(function(m){ return m.id + (m.read ? "r" : "u"); }), d.canSend, d.closedReason]);
+      if(key !== conv.key){ conv.key = key; renderConv(d, initial); }
+    }).catch(function(err){
+      if(initial){ $("convBody").innerHTML = '<div class="conv-empty">' + esc(errText(err)) + '<br><br><button class="btn ghost" id="convRetry">Try again</button></div>'; }
+    }).then(function(){ conv.busy = false; });
+  }
+  function renderConv(d, initial){
+    var body = $("convBody");
+    var nearBottom = initial || (body.scrollHeight - body.scrollTop - body.clientHeight < 90);
+    body.innerHTML = d.messages.length ? d.messages.map(function(m){
+      return '<div class="cm ' + (m.mine ? "me" : "them") + '">' + (m.mine ? "" : '<span class="who">' + esc(m.senderName) + '</span>') + esc(m.body) +
+        '<small>' + esc(fmtTime(m.createdAt)) + (m.mine ? (m.read ? " \u00b7 Seen" : " \u00b7 Sent") : "") + '</small></div>';
+    }).join("") : '<div class="conv-empty">No messages yet. Say hello and talk about the problem, when you can come, and the estimated charges.</div>';
+    $("convForm").style.display = d.canSend ? "flex" : "none";
+    var cl = $("convClosed"); cl.style.display = d.closedReason ? "block" : "none"; cl.textContent = d.closedReason || "";
+    if(nearBottom){ body.scrollTop = body.scrollHeight; }
+  }
+  $("convBody").addEventListener("click", function(e){ if(e.target.closest("#convRetry")){ $("convBody").innerHTML = '<div class="conv-empty">Loading...</div>'; loadConv(true); } });
+  $("convClose").addEventListener("click", closeConv);
+  $("convReport").addEventListener("click", function(){ if(conv.requestId){ openReport(conv.requestId, conv.helperId); } });
+  $("convForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var input = $("convInput"), text = input.value.trim();
+    if(!text){ return; }
+    var btn = $("convSend"); btn.disabled = true;
+    api("/api/requests/" + conv.requestId + "/chat", "POST", {helperId:conv.helperId, body:text}).then(function(){
+      input.value = ""; conv.key = ""; loadConv(false);
+    }).catch(function(err){ toast(errText(err)); }).then(function(){ btn.disabled = false; input.focus(); });
+  });
+
+  /* ----- helper: details of a past job (history) ----- */
+  $("hhList").addEventListener("click", function(e){
+    var row = e.target.closest("[data-hjob]");
+    if(!row){ return; }
+    var r = requests.filter(function(x){ return String(x.id) === row.getAttribute("data-hjob"); })[0];
+    if(!r){ return; }
+    var html = '<div class="menu" style="margin:0">' +
+      [["Request", code(r.id)], ["Category", r.problem], ["Service", svcLabel(r.service_type)], ["Status", phaseText(r)],
+       ["Agreed price", r.service_type === "paid" && r.agreed_price_inr ? inr(r.agreed_price_inr) : "Free (no payment)"],
+       ["Accepted", r.accepted_at ? fmtDate(r.accepted_at) : "-"], ["Completed", r.completed_at ? fmtDate(r.completed_at) : "-"],
+       ["Review", r.rating ? stars(r.rating) + (r.feedback ? " " + r.feedback : "") : "No review yet"]].map(function(p){
+        return '<div class="row"><span class="grow"><small>' + esc(p[0]) + '</small>' + esc(p[1]) + '</span></div>';
+      }).join("") + '</div>' + paymentPanelHtml(r, "helper");
+    openSheet("Job details", html);
+  });
+  $("sheetBody").addEventListener("click", function(e){
+    var p = e.target.closest("[data-pay]");
+    if(p){ doPaymentReport(p.getAttribute("data-pay"), p); }
+  });
+
+  /* ---------- Start-up ---------- */
+  function resumeFromStorage(){
+    var id = storedId();
+    if(!id) return;
+    api("/api/requests/"+id).then(function(r){
+      if(r.status==="Completed" || r.status==="Cancelled"){ storeId(null); return; }
+      resumeTracking(r);
+      toast("Reopened request "+code(r.id));
+    }).catch(function(err){
+      if(err instanceof TypeError){ toast(errText(err)); } else if(session){ storeId(null); }   // 404 = request no longer exists
+    });
+  }
+  // A saved login is NOT trusted until the server confirms it. Until then only the login screen is visible,
+  // so an old / stale / offline saved login can never skip the login screen or show the dashboard.
+  function checkSavedLogin(){
+    authGate = true;
+    stopResendTimer();
+    go("auth"); setAuthMode("login"); showAuthStep("check");
+    authMessage("");
+    var msg = $("checkMsg"), retry = $("checkRetry"), other = $("checkOther");
+    msg.textContent = "Checking your login..."; $("checkSpin").style.display = "block"; retry.style.display = "none"; other.style.display = "none";
+    if(window.HelpHubChat){ window.HelpHubChat.refresh(); }
+    function failed(text){
+      $("checkSpin").style.display = "none"; msg.textContent = text; retry.style.display = ""; other.style.display = "";
+    }
+    if(NOT_CONFIGURED){ failed(NOT_CONFIGURED_MSG); return; }
+    api("/api/auth/me").then(function(res){
+      if(!session){ return; }                                      // api() already sent us to the login screen (401)
+      saveSession({token:session.token, user:res.user});
+      authGate = false;
+      renderProfile(); fillContact(); startNotifPolling();
+      go(session.user.role === "helper" ? "helper" : "home");
+      if(session.user.role === "user"){ resumeFromStorage(); }
+      if(window.HelpHubChat){ window.HelpHubChat.refresh(); }
+    }).catch(function(err){
+      if(session){ failed(errText(err)); }
+    });
+  }
+  $("checkRetry").addEventListener("click", checkSavedLogin);
+  $("checkOther").addEventListener("click", function(){ saveSession(null); clearAppState(); showAuth(); });
+  function boot(){
+    render();
+    if(!session){ showAuth(); return; }
+    checkSavedLogin();
+  }
+  boot();
+
+  // A tiny, read-only bridge so chatbot.js can reuse the same login + server address
+  // (the chatbot never sees your token directly; it only calls these two functions).
+  window.HelpHubBridge = {
+    api: api,
+    errText: errText,
+    user: function(){ return (session && !authGate) ? {id: session.user.id, role: session.user.role} : null; },
+    // Opens the real "Request help" form (used by the AI assistant's button). Only for requester accounts.
+    openRequestForm: function(){ if(session && session.user.role === "user"){ openRequest(null); return true; } return false; }
+  };
 })();
 </script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<script src="chatbot.js" defer></script>
 </body>
 </html>
